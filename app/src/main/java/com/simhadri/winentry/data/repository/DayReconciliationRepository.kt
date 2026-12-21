@@ -38,7 +38,9 @@ class DayReconciliationRepository(
         upiReceipts: Double,
         dayExpenses: Double,
         deposits: Double = 0.0,
-        notes: String
+        notes: String,
+        miscReceipts1: Double = 0.0,
+        miscReceipts2: Double = 0.0
     ) {
         reconciliationDao.upsert(
             date           = date,
@@ -46,10 +48,12 @@ class DayReconciliationRepository(
             upiReceipts    = upiReceipts,
             dayExpenses    = dayExpenses,
             cashForDeposit = DayReconciliation.calculateCashForDeposit(
-                totalDaySales, upiReceipts, dayExpenses
+                totalDaySales + miscReceipts1 + miscReceipts2, upiReceipts, dayExpenses
             ),
             deposits       = deposits,
-            notes          = notes
+            notes          = notes,
+            miscReceipts1  = miscReceipts1,
+            miscReceipts2  = miscReceipts2
         )
     }
 

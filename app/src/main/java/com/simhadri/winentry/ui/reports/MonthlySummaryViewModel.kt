@@ -14,7 +14,9 @@ data class DaySummaryRow(
     val date:                String,
     val displayDate:         String,
     val deposits:            Double,
-    val sales:               Double,
+    val totalReceipts:       Double, // day sales + misc receipts; shown under "Sales"
+    val miscReceipts1:       Double,
+    val miscReceipts2:       Double,
     val upiReceipts:         Double,
     val dayExpenses:         Double,
     val cashForDeposit:      Double,
@@ -26,7 +28,9 @@ data class DaySummaryRow(
 data class MonthSummary(
     val rows:                       List<DaySummaryRow>,
     val totalDeposits:              Double,
-    val totalSales:                 Double,
+    val totalReceipts:              Double,
+    val totalMisc1:                 Double,
+    val totalMisc2:                 Double,
     val totalUpi:                   Double,
     val totalExpenses:              Double,
     val totalCash:                  Double,
@@ -35,6 +39,9 @@ data class MonthSummary(
 )
 
 class MonthlySummaryViewModel(app: Application) : AndroidViewModel(app) {
+
+    /** Misc receipts columns, toggled by tapping the Sales header. */
+    var showMisc = false
 
     private val db       = AppDatabase.getInstance(app)
     private val recDao   = db.dayReconciliationDao()
@@ -122,7 +129,6 @@ class MonthlySummaryViewModel(app: Application) : AndroidViewModel(app) {
                 val rows = allDates.map { date ->
                     val rec       = reconcMap[date]
                     val hasRec    = rec != null
-                    val sales     = rec?.totalDaySales  ?: 0.0
                     val deposits  = rec?.deposits       ?: 0.0
                     val upi       = rec?.upiReceipts    ?: 0.0
                     val expenses  = rec?.dayExpenses    ?: 0.0
@@ -142,7 +148,9 @@ class MonthlySummaryViewModel(app: Application) : AndroidViewModel(app) {
                         date                 = date,
                         displayDate          = try { dispFmt.format(dbFmt.parse(date)!!) } catch (_: Exception) { date },
                         deposits             = deposits,
-                        sales                = sales,
+                        totalReceipts        = rec?.totalReceipts ?: 0.0,
+                        miscReceipts1        = rec?.miscReceipts1 ?: 0.0,
+                        miscReceipts2        = rec?.miscReceipts2 ?: 0.0,
                         upiReceipts          = upi,
                         dayExpenses          = expenses,
                         cashForDeposit       = cash,
@@ -155,7 +163,9 @@ class MonthlySummaryViewModel(app: Application) : AndroidViewModel(app) {
                 _summary.value = MonthSummary(
                     rows                      = rows,
                     totalDeposits             = rows.sumOf { it.deposits },
-                    totalSales                = rows.sumOf { it.sales },
+                    totalReceipts             = rows.sumOf { it.totalReceipts },
+                    totalMisc1                = rows.sumOf { it.miscReceipts1 },
+                    totalMisc2                = rows.sumOf { it.miscReceipts2 },
                     totalUpi                  = rows.sumOf { it.upiReceipts },
                     totalExpenses             = rows.sumOf { it.dayExpenses },
                     totalCash                 = rows.sumOf { it.cashForDeposit },

@@ -52,7 +52,7 @@ import com.simhadri.winentry.data.entity.Purchase
         DayReconciliation::class,
         PendingCloudDelete::class
     ],
-    version = 7,
+    version = 8,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -83,10 +83,19 @@ abstract class AppDatabase : RoomDatabase() {
                 // since all real data lives in Google Sheets.
                 // v2 → future versions must use explicit addMigrations().
                 .fallbackToDestructiveMigrationFrom(1)
-                .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+                .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7,
+                    MIGRATION_7_8)
                 .build()
                 .also { INSTANCE = it }
             }
+
+        /** v7 → v8: two user-entered misc receipts on the day-end reconciliation. */
+        val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE day_reconciliation ADD COLUMN miscReceipts1 REAL NOT NULL DEFAULT 0.0")
+                db.execSQL("ALTER TABLE day_reconciliation ADD COLUMN miscReceipts2 REAL NOT NULL DEFAULT 0.0")
+            }
+        }
 
         /** v6 → v7: outbox of local deletes the cloud sheet has not applied yet. */
         val MIGRATION_6_7 = object : Migration(6, 7) {

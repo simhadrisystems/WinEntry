@@ -44,6 +44,8 @@ abstract class DayReconciliationDao {
             cashForDeposit = :cashForDeposit,
             deposits       = :deposits,
             notes          = :notes,
+            miscReceipts1  = :miscReceipts1,
+            miscReceipts2  = :miscReceipts2,
             syncStatus     = :syncStatus,
             lastModified   = :now
         WHERE date = :date
@@ -56,6 +58,8 @@ abstract class DayReconciliationDao {
         cashForDeposit: Double,
         deposits: Double,
         notes: String,
+        miscReceipts1: Double,
+        miscReceipts2: Double,
         syncStatus: String,
         now: Long
     )
@@ -72,6 +76,8 @@ abstract class DayReconciliationDao {
         cashForDeposit: Double,
         deposits: Double = 0.0,
         notes: String,
+        miscReceipts1: Double = 0.0,
+        miscReceipts2: Double = 0.0,
         syncStatus: String = SyncStatus.PENDING_UPSERT,
         now: Long = System.currentTimeMillis()
     ) {
@@ -84,11 +90,14 @@ abstract class DayReconciliationDao {
                 cashForDeposit = cashForDeposit,
                 deposits       = deposits,
                 notes          = notes,
+                miscReceipts1  = miscReceipts1,
+                miscReceipts2  = miscReceipts2,
                 syncStatus     = syncStatus,
                 lastModified   = now
             )
         )
-        updateByDate(date, totalDaySales, upiReceipts, dayExpenses, cashForDeposit, deposits, notes, syncStatus, now)
+        updateByDate(date, totalDaySales, upiReceipts, dayExpenses, cashForDeposit, deposits, notes,
+            miscReceipts1, miscReceipts2, syncStatus, now)
     }
 
     // ── Delete ────────────────────────────────────────────────────────────────

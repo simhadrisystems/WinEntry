@@ -37,7 +37,11 @@ class DayReconciliationViewModel(application: Application) : AndroidViewModel(ap
     private val _totalDaySales = MutableLiveData<Double>(0.0)
     val totalDaySales: LiveData<Double> = _totalDaySales
 
-    /** Calculated cash for deposit: totalDaySales - upi - expenses */
+    /** totalDaySales + both misc receipts */
+    private val _totalReceipts = MutableLiveData<Double>(0.0)
+    val totalReceipts: LiveData<Double> = _totalReceipts
+
+    /** Calculated cash for deposit: totalReceipts - upi - expenses */
     private val _cashForDeposit = MutableLiveData<Double>(0.0)
     val cashForDeposit: LiveData<Double> = _cashForDeposit
 
@@ -45,6 +49,8 @@ class DayReconciliationViewModel(application: Application) : AndroidViewModel(ap
     val saveStatus: LiveData<SaveStatus?> = _saveStatus
 
     // In-memory working values (not saved until user taps Save)
+    private var workingMisc1    = 0.0
+    private var workingMisc2    = 0.0
     private var workingUpi      = 0.0
     private var workingExpenses = 0.0
     private var workingDeposits = 0.0
@@ -80,11 +86,15 @@ class DayReconciliationViewModel(application: Application) : AndroidViewModel(ap
             _reconciliation.value = existing
 
             if (existing != null) {
+                workingMisc1    = existing.miscReceipts1
+                workingMisc2    = existing.miscReceipts2
                 workingUpi      = existing.upiReceipts
                 workingExpenses = existing.dayExpenses
                 workingDeposits = existing.deposits
                 workingNotes    = existing.notes
             } else {
+                workingMisc1    = 0.0
+                workingMisc2    = 0.0
                 workingUpi      = 0.0
                 workingExpenses = 0.0
                 workingDeposits = 0.0
@@ -108,6 +118,16 @@ class DayReconciliationViewModel(application: Application) : AndroidViewModel(ap
 
     // ── Working value updates (called on each EditText change) ────────────────
 
+    fun updateMisc1(value: Double) {
+        workingMisc1 = value
+        recalculateCashForDeposit()
+    }
+
+    fun updateMisc2(value: Double) {
+        workingMisc2 = value
+        recalculateCashForDeposit()
+    }
+
     fun updateUpi(value: Double) {
         workingUpi = value
         recalculateCashForDeposit()
@@ -127,7 +147,8 @@ class DayReconciliationViewModel(application: Application) : AndroidViewModel(ap
     }
 
     private fun recalculateCashForDeposit() {
-        val total = _totalDaySales.value ?: 0.0
+        val total = (_totalDaySales.value ?: 0.0) + workingMisc1 + workingMisc2
+        _totalReceipts.value = total
         _cashForDeposit.value = DayReconciliation.calculateCashForDeposit(
             total, workingUpi, workingExpenses
         )
@@ -147,7 +168,9 @@ class DayReconciliationViewModel(application: Application) : AndroidViewModel(ap
                     upiReceipts   = workingUpi,
                     dayExpenses   = workingExpenses,
                     deposits      = workingDeposits,
-                    notes         = workingNotes
+                    notes         = workingNotes,
+                    miscReceipts1 = workingMisc1,
+                    miscReceipts2 = workingMisc2
                 )
                 // Reload to reflect saved state
                 _reconciliation.value = repository.getByDate(currentDate)

@@ -21,6 +21,7 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
+import com.simhadri.winentry.utils.MiscReceiptNames
 import com.simhadri.winentry.R
 import com.simhadri.winentry.data.AppDatabase
 import com.simhadri.winentry.sync.SyncCoordinator
@@ -38,6 +39,8 @@ import java.util.*
  * that occurred when a layout XML file was added to the project.
  */
 class MonthlySummaryFragment : Fragment() {
+
+    private companion object { const val MISC_COL_DP = 100 }
 
     private val viewModel: MonthlySummaryViewModel by viewModels()
 
@@ -57,6 +60,11 @@ class MonthlySummaryFragment : Fragment() {
     private lateinit var emptyText:  TextView
     private lateinit var tvTotDeposits: TextView
     private lateinit var tvTotSales: TextView
+    private lateinit var tvTotMisc1: TextView
+    private lateinit var tvTotMisc2: TextView
+    private lateinit var tvSalesHeader: TextView
+    // Header and totals cells (with dividers) of the two misc columns
+    private val miscViews = mutableListOf<View>()
     private lateinit var tvTotUpi:   TextView
     private lateinit var tvTotExp:   TextView
     private lateinit var tvTotCash:  TextView
@@ -336,7 +344,22 @@ class MonthlySummaryFragment : Fragment() {
 
     // ── Table rendering ───────────────────────────────────────────────────────
 
+    /** Fixed width, so a long custom name can't push the header out of line with the data. */
+    private fun TextView.miscWidth(dp: Float) = apply {
+        maxWidth = (MISC_COL_DP * dp).toInt()
+        ellipsize = android.text.TextUtils.TruncateAt.END
+    }
+
+    private fun applyMiscVisibility() {
+        val show = viewModel.showMisc
+        miscViews.forEach { it.visibility = if (show) View.VISIBLE else View.GONE }
+        tvSalesHeader.text = if (show) "Sales ▾" else "Sales ▸"
+        tvSalesHeader.contentDescription =
+            if (show) "Sales, hide misc receipts" else "Sales, show misc receipts"
+    }
+
     private fun renderTable(s: MonthSummary) {
+        applyMiscVisibility()
         tableRows.removeAllViews()
         val dp = resources.displayMetrics.density
 
@@ -420,8 +443,14 @@ class MonthlySummaryFragment : Fragment() {
                           else Color.parseColor("#1B5E20")
             rowView.addView(cell(dateText,                 72,  dp, dateColor, true, Gravity.START or Gravity.CENTER_VERTICAL))
             rowView.addView(dividerV(dp))
-            rowView.addView(cell(fmt(row.sales),           80,  dp, Color.parseColor("#2E7D32")))
+            rowView.addView(cell(fmt(row.totalReceipts),   80,  dp, Color.parseColor("#2E7D32")))
             rowView.addView(dividerV(dp))
+            if (viewModel.showMisc) {
+                rowView.addView(cell(fmt(row.miscReceipts1), MISC_COL_DP, dp, Color.parseColor("#2E7D32"), bold = false).miscWidth(dp))
+                rowView.addView(dividerV(dp))
+                rowView.addView(cell(fmt(row.miscReceipts2), MISC_COL_DP, dp, Color.parseColor("#2E7D32"), bold = false).miscWidth(dp))
+                rowView.addView(dividerV(dp))
+            }
             rowView.addView(cell(fmt(row.upiReceipts),     80,  dp, Color.parseColor("#4527A0")))
             rowView.addView(dividerV(dp))
             rowView.addView(cell(fmt(row.dayExpenses),     80,  dp, Color.parseColor("#BF360C")))
@@ -437,7 +466,9 @@ class MonthlySummaryFragment : Fragment() {
 
         // Fill totals
         tvTotDeposits.text = fmt(s.totalDeposits)
-        tvTotSales.text    = fmt(s.totalSales)
+        tvTotSales.text    = fmt(s.totalReceipts)
+        tvTotMisc1.text    = fmt(s.totalMisc1)
+        tvTotMisc2.text    = fmt(s.totalMisc2)
         tvTotUpi.text      = fmt(s.totalUpi)
         tvTotExp.text      = fmt(s.totalExpenses)
         tvTotCash.text     = fmt(s.totalCash)
@@ -470,7 +501,19 @@ class MonthlySummaryFragment : Fragment() {
                 setPadding((6 * dp).toInt(), 0, (6 * dp).toInt(), 0)
             }
         row.addView(h("Date",      72,  Gravity.START)); row.addView(dividerV(dp))
-        row.addView(h("Sales",     80));                 row.addView(dividerV(dp))
+        miscViews.clear()
+        tvSalesHeader = h("Sales ▸", 80).apply {
+            setOnClickListener {
+                viewModel.showMisc = !viewModel.showMisc
+                applyMiscVisibility()
+                viewModel.summary.value?.let { renderTable(it) }
+            }
+        }
+        row.addView(tvSalesHeader);                      row.addView(dividerV(dp))
+        val names = MiscReceiptNames.load(requireContext())
+        listOf(names.short1, names.short2).forEach { name ->
+            listOf(h(name, MISC_COL_DP).miscWidth(dp), dividerV(dp)).forEach { row.addView(it); miscViews.add(it) }
+        }
         row.addView(h("UPI",       80));                 row.addView(dividerV(dp))
         row.addView(h("Expense",   80));                 row.addView(dividerV(dp))
         row.addView(h("Cash Dep.", 80));                 row.addView(dividerV(dp))
@@ -512,6 +555,8 @@ class MonthlySummaryFragment : Fragment() {
         })
         row.addView(dividerV(dp))
         tvTotSales    = t(80).also { row.addView(it) }; row.addView(dividerV(dp))
+        tvTotMisc1    = t(MISC_COL_DP).miscWidth(dp); tvTotMisc2 = t(MISC_COL_DP).miscWidth(dp)
+        listOf(tvTotMisc1, dividerV(dp), tvTotMisc2, dividerV(dp)).forEach { row.addView(it); miscViews.add(it) }
         tvTotUpi      = t(80).also { row.addView(it) }; row.addView(dividerV(dp))
         tvTotExp      = t(80).also { row.addView(it) }; row.addView(dividerV(dp))
         tvTotCash     = t(80).also { row.addView(it) }; row.addView(dividerV(dp))
@@ -730,11 +775,17 @@ class MonthlySummaryFragment : Fragment() {
             append("</div>")
         }
 
+        val showMisc = viewModel.showMisc
+        val miscNames = MiscReceiptNames.load(requireContext())
+        fun esc(t: String) = android.text.TextUtils.htmlEncode(t)
+        fun miscCells(m1: Double, m2: Double) =
+            if (showMisc) "<td class=n>${fmt(m1)}</td><td class=n>${fmt(m2)}</td>" else ""
+
         val rows = s.rows.mapIndexed { i, r ->
             val bg = if (i % 2 == 0) "#FFFFFF" else "#F5F5F5"
             val cs = if (r.cashForDeposit < 0) "color:#C62828" else "color:#1B5E20"
             "<tr style=\"background:$bg\"><td>${r.displayDate}</td>" +
-            "<td class=n>${fmt(r.sales)}</td>" +
+            "<td class=n>${fmt(r.totalReceipts)}</td>" + miscCells(r.miscReceipts1, r.miscReceipts2) +
             "<td class=n>${fmt(r.upiReceipts)}</td><td class=n>${fmt(r.dayExpenses)}</td>" +
             "<td class=n style=\"$cs\">${fmt(r.cashForDeposit)}</td>" +
             "<td class=n>${fmt(r.deposits)}</td>" +
@@ -757,11 +808,13 @@ class MonthlySummaryFragment : Fragment() {
             "</style></head><body>" +
             headerHtml +
             "<table><thead><tr>" +
-            "<th>Date</th><th>Sales</th><th>UPI</th>" +
+            "<th>Date</th><th>Sales</th>" +
+            (if (showMisc) "<th>${esc(miscNames.short1)}</th><th>${esc(miscNames.short2)}</th>" else "") + "<th>UPI</th>" +
             "<th>Expense</th><th>Cash Dep.</th><th>Bank Dep.</th><th>Notes</th>" +
             "</tr></thead><tbody>$rows" +
             "<tr class=tot><td>TOTAL</td>" +
-            "<td class=n>${fmt(s.totalSales)}</td><td class=n>${fmt(s.totalUpi)}</td>" +
+            "<td class=n>${fmt(s.totalReceipts)}</td>" + miscCells(s.totalMisc1, s.totalMisc2) +
+            "<td class=n>${fmt(s.totalUpi)}</td>" +
             "<td class=n>${fmt(s.totalExpenses)}</td><td class=n>${fmt(s.totalCash)}</td>" +
             "<td class=n>${fmt(s.totalDeposits)}</td><td></td>" +
             "</tr></tbody></table><div class=\"wmark\"><span class=\"wmark-app\">WinEntry</span><span class=\"wmark-co\">Simhadri Systems</span></div></body></html>"

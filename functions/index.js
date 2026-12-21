@@ -99,7 +99,8 @@ const DAILYSTOCK_HEADERS = [
   "SaleAmount", "Committed", "OpeningStock"
 ];
 const DAYSUMMARY_HEADERS = [
-  "Date", "TotalSales", "UPI", "Expenses", "CashDeposit", "Notes"
+  "Date", "TotalSales", "UPI", "Expenses", "CashDeposit", "BankDeposit", "Notes",
+  "MiscReceipts01", "MiscReceipts02"
 ];
 const PURCHASEIMPORT_TEMPLATE = [
   ["INVOICE", ""],
@@ -753,15 +754,17 @@ async function writeDaySummary(sheets, spreadsheetId, rows) {
     }
   }
 
-  if (updateData.length) {
-    await sheets.spreadsheets.values.batchUpdate({
-      spreadsheetId,
-      requestBody: { valueInputOption: "RAW", data: updateData }
-    });
-  }
+  // Sheets created before BankDeposit/MiscReceipts existed still carry the old header row
+  await sheets.spreadsheets.values.batchUpdate({
+    spreadsheetId,
+    requestBody: {
+      valueInputOption: "RAW",
+      data: [{ range: "DaySummary!A1", values: [DAYSUMMARY_HEADERS] }, ...updateData]
+    }
+  });
   if (newRows.length) {
     await sheets.spreadsheets.values.append({
-      spreadsheetId, range: "DaySummary!A:F",
+      spreadsheetId, range: "DaySummary!A:I",
       valueInputOption: "RAW", insertDataOption: "INSERT_ROWS",
       requestBody: { values: newRows }
     });
@@ -775,7 +778,7 @@ async function readAll(sheets, spreadsheetId) {
   const [purchasesRes, dailyStockRes, daySummaryRes, purchaseImportRes] = await Promise.all([
     sheets.spreadsheets.values.get({ spreadsheetId, range: "Purchases!A2:AC", valueRenderOption: "UNFORMATTED_VALUE" }),
     sheets.spreadsheets.values.get({ spreadsheetId, range: "DailyStock!A2:Y", valueRenderOption: "UNFORMATTED_VALUE" }),
-    sheets.spreadsheets.values.get({ spreadsheetId, range: "DaySummary!A2:F", valueRenderOption: "UNFORMATTED_VALUE" }),
+    sheets.spreadsheets.values.get({ spreadsheetId, range: "DaySummary!A2:I", valueRenderOption: "UNFORMATTED_VALUE" }),
     sheets.spreadsheets.values.get({ spreadsheetId, range: "PurchaseImport!A1:L" })
       .catch(() => ({ data: { values: null } }))  // tab may not exist yet
   ]);

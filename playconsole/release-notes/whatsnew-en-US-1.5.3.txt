@@ -1,0 +1,6 @@
+Day-End Reconciliation: two new fields, Misc Receipts 01 and 02, with Total receipts. Cash for deposit now includes them. Tap a name to rename it.
+Monthly Summary: Sales shows total receipts. Tap Sales to show or hide the Misc columns.
+Closing stock moved up beside the date.
+Fixed: closing entries not yet saved now stay visible when you scroll back.
+Fixed: bank deposits and notes are now restored correctly from the cloud.
+Display clean-up for newer Android versions.

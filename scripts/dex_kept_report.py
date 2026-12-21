@@ -3,10 +3,9 @@
 
 Usage: python3 scripts/dex_kept_report.py [mapping.txt] [baseline mapping.txt]
 
-Play Console's Obfuscation score tracks the class-renamed share. Calibrated
-with this script on vc21 (class renamed 37.4% -> Play Obfuscation 24%), so
-Play ~= local - 13. Earlier ad-hoc counts (vc10 36.6 -> 21, vc11 38.8 -> 23)
-used a different count and are not comparable.
+Play Console's Obfuscation score rises with the class-renamed share, but not
+linearly: vc21 read 37.4% here against Play Obfuscation 24%, vc22 read 58.7%
+against Play 63%. Use it to compare builds, not to predict Play's figure.
 """
 import re
 import sys
@@ -98,7 +97,7 @@ def report(path):
               f"{pct(v[2] - v[3], unren_methods):18.1f}%")
     cls_pct = pct(t[1], t[0])
     print(f"{'TOTAL':26} {t[0]:8} {cls_pct:7.1f}% {t[2]:9} {pct(t[3], t[2]):7.1f}%")
-    print(f"Predicted Play Obfuscation ~ {cls_pct - 13:.0f}% (upload gate: class renamed >= 45%)")
+    print("Reference: vc21 37.4% -> Play 24%, vc22 58.7% -> Play 63%")
     return cls_pct
 
 

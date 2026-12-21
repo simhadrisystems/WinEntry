@@ -35,6 +35,7 @@ import com.simhadri.winentry.data.entity.Product
 import com.simhadri.winentry.data.entity.stockCode
 import com.simhadri.winentry.data.repository.DailyStockRepository
 import com.simhadri.winentry.databinding.FooterDayReconciliationBinding
+import com.simhadri.winentry.utils.MiscReceiptNames
 import com.simhadri.winentry.databinding.FragmentDailyStockBinding
 import com.simhadri.winentry.sync.SyncCoordinator
 import com.simhadri.winentry.sync.SyncHelper
@@ -357,7 +358,8 @@ class DailyStockFragment : Fragment() {
             onEditClosing     = { entry -> launchClosingDialog(entry) },
             onSaveProduct     = { productId -> viewModel.saveProductEntry(productId) },
             onDiscardProduct  = { productId -> confirmDiscardProduct(productId) },
-            isProductDirty    = { productId -> viewModel.isProductDirty(productId) }
+            isProductDirty    = { productId -> viewModel.isProductDirty(productId) },
+            getLiveEntry      = { productId -> viewModel.entriesCache[productId] }
         )
 
         reconciliationFooterAdapter = StaticFooterAdapter(layoutInflater)
@@ -444,7 +446,7 @@ class DailyStockFragment : Fragment() {
                 viewModel.hasUnsavedChanges.value == true) {
                 showUnsavedChangesDialog(
                     onSave    = { viewModel.saveAllEntries(); performModeSwitch(next) },
-                    onDiscard = { performModeSwitch(next) }
+                    onDiscard = { viewModel.discardAllEdits(); performModeSwitch(next) }
                 )
             } else {
                 performModeSwitch(next)
@@ -973,6 +975,18 @@ class DailyStockFragment : Fragment() {
         footerTextSoldUnits       = textSoldUnits
         footerTextClosingUnits    = textClosingUnits
         footerTextClosingValue    = textClosingValue
+        val textReceipts   = footer.textTotalReceipts
+        val editMisc1      = footer.editMiscReceipts1
+        val editMisc2      = footer.editMiscReceipts2
+        fun showMiscNames() {
+            val names = MiscReceiptNames.load(requireContext())
+            footer.textMiscLabel1.text = "B   ${names.label1}"
+            footer.textMiscLabel2.text = "C   ${names.label2}"
+        }
+        showMiscNames()
+        listOf(footer.layoutMiscLabel1, footer.layoutMiscLabel2).forEach { label ->
+            label.setOnClickListener { MiscReceiptNames.showEditor(requireContext()) { showMiscNames() } }
+        }
         val editUpi        = footer.editUpiReceipts
         val editExpenses   = footer.editDayExpenses
         val editDeposits   = footer.editDeposits
@@ -1053,6 +1067,8 @@ class DailyStockFragment : Fragment() {
                 }
             }
 
+        editMisc1.addTextChangedListener(makeCurrencyWatcher(editMisc1) { reconciliationViewModel.updateMisc1(it) })
+        editMisc2.addTextChangedListener(makeCurrencyWatcher(editMisc2) { reconciliationViewModel.updateMisc2(it) })
         editUpi.addTextChangedListener(makeCurrencyWatcher(editUpi) { reconciliationViewModel.updateUpi(it) })
         editExpenses.addTextChangedListener(makeCurrencyWatcher(editExpenses) { reconciliationViewModel.updateExpenses(it) })
         editDeposits.addTextChangedListener(makeCurrencyWatcher(editDeposits) { reconciliationViewModel.updateDeposits(it) })
@@ -1085,6 +1101,10 @@ class DailyStockFragment : Fragment() {
             textTotal.text = saleTotalSpan(total, currentPriceTotalSale, ::formatRupee)
         }
 
+        reconciliationViewModel.totalReceipts.observe(viewLifecycleOwner) { total ->
+            textReceipts.text = formatRupee(total)
+        }
+
         reconciliationViewModel.cashForDeposit.observe(viewLifecycleOwner) { cash ->
             textCash.text = formatRupee(cash)
             if (defaultCashColor == 0) defaultCashColor = textCash.currentTextColor
@@ -1110,6 +1130,8 @@ class DailyStockFragment : Fragment() {
                 if (forceUpdate || !field.isFocused) field.setText(value)
             }
             if (record != null) {
+                setAmount(editMisc1,    record.miscReceipts1)
+                setAmount(editMisc2,    record.miscReceipts2)
                 setAmount(editUpi,      record.upiReceipts)
                 setAmount(editExpenses, record.dayExpenses)
                 setAmount(editDeposits, record.deposits)
@@ -1117,6 +1139,8 @@ class DailyStockFragment : Fragment() {
                 val sdf = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault())
                 textLastSaved.text = "Last saved ${sdf.format(java.util.Date(record.lastModified))}"
             } else {
+                if (forceUpdate || !editMisc1.isFocused)    editMisc1.setText("")
+                if (forceUpdate || !editMisc2.isFocused)    editMisc2.setText("")
                 if (forceUpdate || !editUpi.isFocused)      editUpi.setText("")
                 if (forceUpdate || !editExpenses.isFocused) editExpenses.setText("")
                 if (forceUpdate || !editDeposits.isFocused) editDeposits.setText("")

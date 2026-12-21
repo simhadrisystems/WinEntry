@@ -26,7 +26,8 @@ class DailyEntryAdapter(
     private val onEditClosing:       (entry: DailyEntry) -> Unit,
     private val onSaveProduct:       (productId: Long) -> Unit = {},
     private val onDiscardProduct:    (productId: Long) -> Unit = {},
-    private val isProductDirty:      (productId: Long) -> Boolean = { false }
+    private val isProductDirty:      (productId: Long) -> Boolean = { false },
+    private val getLiveEntry:        (productId: Long) -> DailyEntry? = { null }
 ) : ListAdapter<DailyEntry, DailyEntryAdapter.ViewHolder>(DailyEntryDiffCallback()) {
 
     private val colorQQ             = Color.parseColor("#FF4CAF50")
@@ -44,22 +45,32 @@ class DailyEntryAdapter(
         return ViewHolder(binding)
     }
 
+    /**
+     * The submitted list is not refreshed while the user types, so a card with unsaved edits
+     * must be drawn from the live entry; otherwise it reverts to the loaded values once it
+     * has been scrolled off screen and recycled.
+     */
+    private fun displayEntry(position: Int): DailyEntry {
+        val item = getItem(position)
+        return if (isProductDirty(item.product.id)) getLiveEntry(item.product.id) ?: item else item
+    }
+
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-        holder.bind(getItem(position), position)
+        holder.bind(displayEntry(position), position)
     }
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int, payloads: MutableList<Any>) {
         if (payloads.isEmpty()) {
-            holder.bind(getItem(position), position)
+            holder.bind(displayEntry(position), position)
             return
         }
         // Payloads can be merged into a single call by RecyclerView — handle each independently
         // so that DIRTY_CHANGED never suppresses VALUES_CHANGED (e.g. after dialog CB save).
-        if (payloads.contains(PAYLOAD_VALUES_CHANGED)) holder.bindValuesOnly(getItem(position))
-        if (payloads.contains(PAYLOAD_DIRTY_CHANGED))  holder.bindDirtyIndicatorOnly(getItem(position))
+        if (payloads.contains(PAYLOAD_VALUES_CHANGED)) holder.bindValuesOnly(displayEntry(position))
+        if (payloads.contains(PAYLOAD_DIRTY_CHANGED))  holder.bindDirtyIndicatorOnly(displayEntry(position))
         // Unknown payload → full bind
         if (!payloads.contains(PAYLOAD_VALUES_CHANGED) && !payloads.contains(PAYLOAD_DIRTY_CHANGED))
-            holder.bind(getItem(position), position)
+            holder.bind(displayEntry(position), position)
     }
 
     companion object {

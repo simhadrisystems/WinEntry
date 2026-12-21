@@ -106,7 +106,13 @@
 # Navigation instantiates destination fragments reflectively by class name
 # from nav_graph.xml — only the name + no-arg constructor need protecting
 # (narrowed from a blanket `{ *; }` that kept every fragment's full body).
--keep class * extends androidx.fragment.app.Fragment {
+# Limited to app fragments: `* extends Fragment` also kept unused library ones
+# (MaterialDatePicker, BottomSheetDialogFragment) that call APIs Play flags as
+# deprecated for edge-to-edge.
+-keep class com.simhadri.winentry.** extends androidx.fragment.app.Fragment {
+    public <init>();
+}
+-keep class androidx.navigation.fragment.NavHostFragment {
     public <init>();
 }
 

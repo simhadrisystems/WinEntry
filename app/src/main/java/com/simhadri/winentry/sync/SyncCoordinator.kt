@@ -800,19 +800,9 @@ class SyncCoordinator(private val context: Context) {
 
                 val date = parseSyncDate(rawDate) ?: return@forEachIndexed
 
-                fun dbl(col: Int) = row.getOrNull(col + colOffset)?.toString()?.toDoubleOrNull() ?: 0.0
-
-                result.add(DayReconciliation(
-                    date           = date,
-                    totalDaySales  = dbl(1),
-                    upiReceipts    = dbl(2),
-                    dayExpenses    = dbl(3),
-                    cashForDeposit = dbl(4),
-                    notes          = row.getOrNull(5 + colOffset)?.toString().orEmpty(),
-                    // Legacy rows (date in col B) are re-sent so the sheet gets the date in col A
-                    syncStatus     = if (colOffset == 1) SyncStatus.PENDING_UPSERT else SyncStatus.SYNCED,
-                    lastModified   = System.currentTimeMillis()
-                ))
+                // Legacy rows (date in col B) are re-sent so the sheet gets the date in col A
+                result.add(daySummaryFromCells(date, row.drop(colOffset),
+                    if (colOffset == 1) SyncStatus.PENDING_UPSERT else SyncStatus.SYNCED))
             } catch (e: Exception) {
                 Log.w(TAG, "Skipping malformed DaySummary row $idx: ${e.message}")
             }

@@ -1,6 +1,7 @@
 package com.simhadri.winentry.data.repository
 
 import com.simhadri.winentry.data.AppDatabase
+import com.simhadri.winentry.data.entity.DayReconciliation
 import com.simhadri.winentry.data.entity.DailyStock
 import com.simhadri.winentry.data.entity.Product
 import com.simhadri.winentry.data.entity.Purchase
@@ -86,7 +87,9 @@ class CommittedSaleRefresher(private val db: AppDatabase) {
         val total = db.dailyStockDao().getAllDailyStockForDate(date).filter { it.isCommitted }.sumOf { it.saleAmount }
         if (total == rec.totalDaySales) return
         rDao.updateByDate(date, total, rec.upiReceipts, rec.dayExpenses,
-            total - rec.upiReceipts - rec.dayExpenses, rec.deposits, rec.notes,
+            DayReconciliation.calculateCashForDeposit(
+                rec.copy(totalDaySales = total).totalReceipts, rec.upiReceipts, rec.dayExpenses),
+            rec.deposits, rec.notes, rec.miscReceipts1, rec.miscReceipts2,
             SyncStatus.PENDING_UPSERT, System.currentTimeMillis())
     }
 

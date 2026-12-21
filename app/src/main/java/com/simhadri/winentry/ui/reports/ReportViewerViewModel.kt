@@ -14,6 +14,7 @@ import com.simhadri.winentry.data.entity.stockCode
 import com.simhadri.winentry.data.repository.DailyStockRepository
 import com.simhadri.winentry.data.repository.PurchaseQuantities
 import com.simhadri.winentry.data.repository.PurchaseRepository
+import com.simhadri.winentry.utils.MiscReceiptNames
 import com.simhadri.winentry.utils.SaleSummaryGroups
 import com.simhadri.winentry.utils.SaleSummaryGroups.Slot
 import com.simhadri.winentry.utils.TypeLabels
@@ -593,6 +594,8 @@ class ReportViewerViewModel(app: Application) : AndroidViewModel(app) {
         val businessName = prefs.getString("business_name", "") ?: ""
         val location     = prefs.getString("location",      "") ?: ""
 
+        val miscNames    = MiscReceiptNames.load(getApp())
+
         val inLocale = Locale("en", "IN")
         fun qty(n: Int): String = if (n == 0) "-"
             else java.text.NumberFormat.getIntegerInstance(inLocale).format(n.toLong())
@@ -726,14 +729,26 @@ ${if (recon != null) """
         <td style="padding:4px 10px;border-bottom:1px solid #e0e0e0;text-align:right;font-weight:bold">${cur(recon.totalDaySales)}</td>
       </tr>
       <tr style="background:#eef0f8">
+        <td style="padding:4px 10px;border-bottom:1px solid #e0e0e0;border-right:1px solid #d0d5e8;color:#444">${android.text.TextUtils.htmlEncode(miscNames.label1)}</td>
+        <td style="padding:4px 10px;border-bottom:1px solid #e0e0e0;text-align:right">${cur(recon.miscReceipts1)}</td>
+      </tr>
+      <tr>
+        <td style="padding:4px 10px;border-bottom:1px solid #e0e0e0;border-right:1px solid #d0d5e8;color:#444">${android.text.TextUtils.htmlEncode(miscNames.label2)}</td>
+        <td style="padding:4px 10px;border-bottom:1px solid #e0e0e0;text-align:right">${cur(recon.miscReceipts2)}</td>
+      </tr>
+      <tr style="background:#eef0f8">
+        <td style="padding:4px 10px;border-bottom:1px solid #e0e0e0;border-right:1px solid #d0d5e8;color:#444;font-weight:bold">Total Receipts</td>
+        <td style="padding:4px 10px;border-bottom:1px solid #e0e0e0;text-align:right;font-weight:bold">${cur(recon.totalReceipts)}</td>
+      </tr>
+      <tr>
         <td style="padding:4px 10px;border-bottom:1px solid #e0e0e0;border-right:1px solid #d0d5e8;color:#444">UPI / Online Receipts</td>
         <td style="padding:4px 10px;border-bottom:1px solid #e0e0e0;text-align:right">${cur(recon.upiReceipts)}</td>
       </tr>
-      <tr>
+      <tr style="background:#eef0f8">
         <td style="padding:4px 10px;border-bottom:1px solid #e0e0e0;border-right:1px solid #d0d5e8;color:#444">Expenses</td>
         <td style="padding:4px 10px;border-bottom:1px solid #e0e0e0;text-align:right">${cur(recon.dayExpenses)}</td>
       </tr>
-      <tr style="background:#eef0f8">
+      <tr>
         <td style="padding:4px 10px;border-right:1px solid #d0d5e8;font-weight:bold;color:#1a237e">Cash for Bank Deposit</td>
         <td style="padding:4px 10px;text-align:right;font-weight:bold;color:#1a237e">${cur(recon.cashForDeposit)}</td>
       </tr>

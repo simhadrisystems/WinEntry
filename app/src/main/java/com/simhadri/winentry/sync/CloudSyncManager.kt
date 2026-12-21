@@ -426,5 +426,28 @@ internal fun DailyStock.toSheetRow(): List<Any> = listOf(
 // ── Extension: DayReconciliation -> sheet row ─────────────────────────────────
 
 internal fun DayReconciliation.toDaySummaryRow(): List<Any> = listOf(
-    date, totalDaySales, upiReceipts, dayExpenses, cashForDeposit, deposits, notes
+    date, totalDaySales, upiReceipts, dayExpenses, cashForDeposit, deposits, notes,
+    miscReceipts1, miscReceipts2
 )
+// Sheet columns A..I: A=date B=totalDaySales C=upi D=expenses E=cashForDeposit
+// F=deposits G=notes H=miscReceipts1 I=miscReceipts2
+
+/** [cells] start at the date column. Rows written before deposits existed hold the notes in F. */
+internal fun daySummaryFromCells(date: String, cells: List<Any?>, syncStatus: String): DayReconciliation {
+    fun str(i: Int) = cells.getOrNull(i)?.toString().orEmpty()
+    fun dbl(i: Int) = str(i).toDoubleOrNull() ?: 0.0
+    val notesInF = cells.size <= 6 && str(5).isNotBlank() && str(5).toDoubleOrNull() == null
+    return DayReconciliation(
+        date           = date,
+        totalDaySales  = dbl(1),
+        upiReceipts    = dbl(2),
+        dayExpenses    = dbl(3),
+        cashForDeposit = dbl(4),
+        deposits       = dbl(5),
+        notes          = if (notesInF) str(5) else str(6),
+        miscReceipts1  = dbl(7),
+        miscReceipts2  = dbl(8),
+        syncStatus     = syncStatus,
+        lastModified   = System.currentTimeMillis()
+    )
+}

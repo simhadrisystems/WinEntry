@@ -136,4 +136,23 @@ class SyncSafetyTest {
             assertEquals(0, it.getInt(0))
         }
     }
+
+    @Test
+    fun migrate7To8_addsMiscReceiptsAsZero() {
+        val name = "migration-test-8"
+        migrationHelper.createDatabase(name, 7).apply {
+            execSQL("""INSERT INTO day_reconciliation (date, totalDaySales, upiReceipts, dayExpenses,
+                cashForDeposit, deposits, notes, syncStatus, lastModified)
+                VALUES ('2026-09-01', 100, 30, 10, 60, 50, 'n', 'SYNCED', 1)""")
+            close()
+        }
+        val migrated = migrationHelper.runMigrationsAndValidate(name, 8, true, AppDatabase.MIGRATION_7_8)
+        migrated.query("SELECT cashForDeposit, deposits, miscReceipts1, miscReceipts2 FROM day_reconciliation").use {
+            assertTrue(it.moveToFirst())
+            assertEquals(60.0, it.getDouble(0), 0.0)
+            assertEquals(50.0, it.getDouble(1), 0.0)
+            assertEquals(0.0, it.getDouble(2), 0.0)
+            assertEquals(0.0, it.getDouble(3), 0.0)
+        }
+    }
 }

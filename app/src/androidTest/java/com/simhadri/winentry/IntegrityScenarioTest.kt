@@ -66,7 +66,8 @@ class IntegrityScenarioTest {
         val id = db.purchaseDao().insert(purchase(d, 6))
         db.dailyStockDao().upsertCommittedBatch(listOf(committed(d, 10, 6, 12)))
         db.dayReconciliationDao().insertOrReplaceAll(listOf(DayReconciliation(
-            date = d, totalDaySales = 40.0, upiReceipts = 10.0, cashForDeposit = 30.0,
+            date = d, totalDaySales = 40.0, upiReceipts = 10.0, cashForDeposit = 37.0,
+            miscReceipts1 = 5.0, miscReceipts2 = 2.0,
             syncStatus = SyncStatus.SYNCED)))
 
         val p = db.purchaseDao().getPurchaseById(id)!!
@@ -80,7 +81,9 @@ class IntegrityScenarioTest {
         assertEquals(setOf(d), negatives)
         val rec = db.dayReconciliationDao().getByDate(d)!!
         assertEquals(-20.0, rec.totalDaySales, 0.0)
-        assertEquals(-30.0, rec.cashForDeposit, 0.0)
+        assertEquals(-23.0, rec.cashForDeposit, 0.0)
+        assertEquals(5.0, rec.miscReceipts1, 0.0)
+        assertEquals(2.0, rec.miscReceipts2, 0.0)
         assertEquals(SyncStatus.PENDING_UPSERT, rec.syncStatus)
     }
 

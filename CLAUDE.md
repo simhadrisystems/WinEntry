@@ -254,7 +254,7 @@ Cross-promotes Simhadri Systems' own apps, ported from eCalc's `ads/HouseAdCard.
 
 **Privacy policy amendments** (`public/privacy.html` is the source; it is published by hand to Google Sites at `https://sites.google.com/view/winentryapp/privacy-policy`, the URL the app (`strings.xml`), `tos.html` and Play Console link to): every change bumps the header's "Last updated" date and version, and adds a row at the top of **Section 13. Version History** (Date | Version | plain-language summary, newest first; say explicitly when collection or use did *not* change). This is the same convention as eSudoku and eCalc. v2.3 (27 Apr 2026) was the first published version, uploaded just before closed testing; earlier versions were unpublished drafts and are not listed.
 
-**User guide:** the live EN/TE guides the app opens (`SupportHelper`) are `docs/guides/{en,te}/index.html` in the separate repo `~/Downloads/simhadrisystems.github.io` (pushing publishes them). The guide files in this repo are old copies. Updated for 1.5.3 on 2026-12-21; Quick Sale Check, Daily Sale Summary and Sales & Profit Margin are not covered yet.
+**User guide:** the live EN/TE guides the app opens (`SupportHelper`) are `docs/guides/{en,te}/index.html` in the separate repo `~/Downloads/simhadrisystems.github.io` (pushing publishes them). The guide files in this repo are old copies. Updated for 1.5.3 on 2026-12-21, including Quick Sale Check, Daily Sale Summary and Sales & Profit Margin.
 
 ### In-App Update Detection (`ui/update/AppUpdateManager.kt`)
 

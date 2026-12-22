@@ -1,0 +1,61 @@
+WinEntry is a no-fuss inventory management app built for retail shop owners who manage products as countable units across multiple brands and pack sizes — bottles, boxes, cases, pouches, cans, and similar items.
+
+Originally built for the daily workflow of licensed Wine, Liquor and beverage retail outlets in Andhra Pradesh, WinEntry suits dairy & beverage stores, cosmetics shops, pet supply stores, construction material outlets, and any retail business that tracks stock by unit count.
+
+── WORKFLOW ──
+
+The app is built around a simple daily routine:
+
+- One-time opening stock setup — set up the app by entering opening stock on the first day of transactions.
+
+- Start the day — opening stock is carried forward automatically from yesterday's closing balance. No manual entry needed.
+
+- Record closing stock — enter physical closing counts product by product at end of day. The app calculates daily sales, the sale rate and sale value of each product, and the total day sale amount.
+
+- Day-end summary — record amounts received online and in cash, other receipts, contingency expenses, and the balance available for deposit. Monthly summaries keep the shop keeper accountable to the owner.
+
+- Record purchases — log each purchase with invoice number, supplier, product and quantity. Purchase value is calculated automatically and added to the day's stock available for sale. Bulk import from Excel is supported.
+
+- Reports — daily stock sheets (with optional sale rate columns), a daily sale summary ready for WhatsApp, purchase and profit margin reports. Daily, monthly and date-range, product-wise, brand-wise and type-wise. Export to Excel, print, or share via any app.
+
+── PRODUCT CUSTOMISATION ──
+
+Fully customise your product catalogue to suit your business: product name, brand, category, size, purchase and sale prices, pack size, display order, and active or inactive status. A standard wine product list in Telugu & English is available to download as a starting point and is fully editable to match your exact requirements.
+
+Name the four pack sizes your way — for example Qts / Pints / Nips / Dips, 750 / 375 / 180 / 90, or your own names. Brands sold in extra sizes such as 1000 ml, 500 ml and 250 ml are shown together with their main brand.
+
+── KEY FEATURES ──
+
+- Works fully offline — all data stored locally on your device. No internet needed for daily use.
+
+- Multi-brand, multi-size — manage dozens of brands and pack sizes within the same product category without confusion.
+
+- Day-end reconciliation — compare physical closing stock against computed figures to spot discrepancies before they become problems.
+
+- English, Telugu and Hindi — switch the app language at any time.
+
+- Light or dark theme — follow your phone's setting or choose one.
+
+- Optional cloud backup — register for a free cloud workspace and your data syncs in the background to a secure Google Sheets workspace. Switch it on or off any time in Settings.
+
+- Excel export — generate stock and purchase reports as .xlsx files compatible with Microsoft Excel and Google Sheets.
+
+- Print support — print daily stock summaries and reports to any printer accessible from your Android device.
+
+── YOUR DATA ──
+
+- Your inventory data never leaves your device unless you explicitly enable cloud backup.
+- Sign in with your existing Google account — no new password to remember.
+- No third-party ads. No analytics tracking. No data selling. The app only suggests other apps from Simhadri Systems.
+- Delete your account and all cloud data instantly from within the app at any time.
+
+── FREE TO USE ──
+
+WinEntry is currently available at no charge. The developer may introduce optional paid features in future.
+
+── DESIGNED FOR REAL SELLER USE ──
+
+Built from daily use in a working retail shop: fast entry, clear reports, and reliable numbers at the end of the day.
+
+Developer: Simhadri Systems
+Support: simhadrisystems@gmail.com

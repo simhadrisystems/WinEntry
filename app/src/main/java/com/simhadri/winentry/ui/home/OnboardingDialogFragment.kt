@@ -1,5 +1,7 @@
 package com.simhadri.winentry.ui.home
 
+import android.content.res.Configuration
+import androidx.core.view.WindowCompat
 import android.app.DatePickerDialog
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -59,15 +61,30 @@ class OnboardingDialogFragment : DialogFragment() {
             insets
         }
 
+        // No dark header here, so the status bar icons follow the page colour.
+        dialog?.window?.let { w ->
+            val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+                Configuration.UI_MODE_NIGHT_YES
+            WindowCompat.getInsetsController(w, w.decorView).isAppearanceLightStatusBars = !night
+        }
+
         lang = LangPrefs.get(requireContext())
 
         // Language toggle — initialize to current language
         binding.langToggleGroup.check(
-            if (lang == AppStrings.Lang.EN) R.id.btnLangEn else R.id.btnLangTe
+            when (lang) {
+                AppStrings.Lang.EN -> R.id.btnLangEn
+                AppStrings.Lang.TE -> R.id.btnLangTe
+                AppStrings.Lang.HI -> R.id.btnLangHi
+            }
         )
         binding.langToggleGroup.addOnButtonCheckedListener { _, checkedId, isChecked ->
             if (!isChecked) return@addOnButtonCheckedListener
-            lang = if (checkedId == R.id.btnLangEn) AppStrings.Lang.EN else AppStrings.Lang.TE
+            lang = when (checkedId) {
+                R.id.btnLangTe -> AppStrings.Lang.TE
+                R.id.btnLangHi -> AppStrings.Lang.HI
+                else -> AppStrings.Lang.EN
+            }
             LangPrefs.set(requireContext(), lang)
             applyStaticText()
             vm.state.value.let { render(it) }
@@ -123,14 +140,14 @@ class OnboardingDialogFragment : DialogFragment() {
             step         = binding.stepBusinessInfo,
             label        = AppStrings.onboardingStep1.get(lang),
             done         = state.step1Done,
-            actionLabel  = if (lang == AppStrings.Lang.TE) "సెటప్" else "Set Up",
+            actionLabel  = AppStrings.onboardingActionSetUp.get(lang),
             showProgress = false
         )
         renderStep(
             step         = binding.stepImportProducts,
             label        = AppStrings.onboardingStep2.get(lang),
             done         = state.step2Done,
-            actionLabel  = if (lang == AppStrings.Lang.TE) "దిగుమతి" else "Download",
+            actionLabel  = AppStrings.onboardingActionDownload.get(lang),
             showProgress = state.downloadInProgress,
             locked       = !state.step1Done
         )
@@ -138,7 +155,7 @@ class OnboardingDialogFragment : DialogFragment() {
             step         = binding.stepTestData,
             label        = AppStrings.onboardingStep3.get(lang),
             done         = state.step3Done,
-            actionLabel  = if (lang == AppStrings.Lang.TE) "లోడ్" else "Load",
+            actionLabel  = AppStrings.onboardingActionLoad.get(lang),
             showProgress = state.testImportInProgress,
             locked       = !state.step1Done
         )
@@ -146,7 +163,7 @@ class OnboardingDialogFragment : DialogFragment() {
             step         = binding.stepOpeningStock,
             label        = AppStrings.onboardingStep4.get(lang),
             done         = state.step4Done && !state.step3Done,
-            actionLabel  = if (lang == AppStrings.Lang.TE) "ఎంటర్" else "Enter",
+            actionLabel  = AppStrings.onboardingActionEnter.get(lang),
             showProgress = false
         )
 
@@ -203,10 +220,11 @@ class OnboardingDialogFragment : DialogFragment() {
         val cal = Calendar.getInstance().apply {
             set(default.year, default.monthValue - 1, default.dayOfMonth)
         }
-        val title = if (lang == AppStrings.Lang.TE)
-            "నమూనా డేటాకు ప్రారంభ నిల్వ తేదీ"
-        else
-            "Opening Balance Date for Sample Data"
+        val title = AppStrings.L(
+            en = "Opening Balance Date for Sample Data",
+            te = "నమూనా డేటాకు ప్రారంభ నిల్వ తేదీ",
+            hi = "नमूना डेटा के लिए शुरुआती बैलेंस की तारीख"
+        ).get(lang)
         DatePickerDialog(
             requireContext(),
             { _, year, month, day ->

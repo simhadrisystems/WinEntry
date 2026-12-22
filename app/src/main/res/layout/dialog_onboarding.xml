@@ -54,6 +54,19 @@
                     android:insetTop="0dp"
                     android:insetBottom="0dp" />
 
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnLangHi"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:text="हिन्दी"
+                    android:textSize="12sp"
+                    android:minWidth="0dp"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp" />
+
             </com.google.android.material.button.MaterialButtonToggleGroup>
 
             <View

@@ -32,4 +32,16 @@
         <item name="colorOnPrimary">@color/white</item>
         <item name="android:windowBackground">@color/app_surface</item>
     </style>
+
+    <!-- Same as values/ except a primary that reads on dark surfaces -->
+    <style name="FullScreenDialog" parent="Theme.Material3.DayNight.Dialog">
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowFullscreen">false</item>
+        <item name="android:windowIsFloating">false</item>
+        <item name="android:windowBackground">@color/app_surface</item>
+        <item name="android:windowSoftInputMode">adjustResize</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="colorPrimary">#60A5FA</item>
+        <item name="colorAccent">@color/app_action</item>
+    </style>
 </resources>

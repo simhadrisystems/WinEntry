@@ -38,6 +38,7 @@ import kotlinx.coroutines.sync.withLock
 import com.simhadri.winentry.utils.AppStrings
 import com.simhadri.winentry.utils.HouseAds
 import com.simhadri.winentry.utils.LangPrefs
+import com.simhadri.winentry.utils.ThemePrefs
 import com.simhadri.winentry.utils.SupportHelper
 import com.simhadri.winentry.utils.UserRegistrationManager
 import kotlinx.coroutines.launch
@@ -85,7 +86,7 @@ class SettingsFragment : Fragment() {
 
         binding.cardLanguage.setOnClickListener {
             val names = AppStrings.Lang.entries.map { it.displayName }.toTypedArray()
-            AppDialogs.choice(requireContext(), "Language / భాష", names) { which ->
+            AppDialogs.choice(requireContext(), "Language / భాష / भाषा", names) { which ->
                 val selected = AppStrings.Lang.entries[which]
                 LangPrefs.set(requireContext(), selected)
                 applyLanguage()
@@ -94,6 +95,17 @@ class SettingsFragment : Fragment() {
 
         binding.cardBusinessInfo.setOnClickListener {
             findNavController().navigate(R.id.action_settings_to_businessInfo)
+        }
+
+        binding.cardTheme.setOnClickListener {
+            val ctx = requireContext()
+            val lang = LangPrefs.get(ctx)
+            val modes = ThemePrefs.Mode.entries
+            AppDialogs.singleChoice(
+                ctx, AppStrings.settingsThemeTitle.get(lang),
+                modes.map { it.label.get(lang) }.toTypedArray(),
+                modes.indexOf(ThemePrefs.get(ctx)), "OK"
+            ) { which -> ThemePrefs.set(ctx, modes[which]) }
         }
 
         binding.cardSizeNames.setOnClickListener {
@@ -648,6 +660,8 @@ class SettingsFragment : Fragment() {
         binding.textLanguageDesc.text          = AppStrings.settingsLanguageDesc.get(lang)
         binding.textBusinessInfoTitle.text     = AppStrings.settingsBusinessInfoTitle.get(lang)
         binding.textBusinessInfoDesc.text      = AppStrings.settingsBusinessInfoDesc.get(lang)
+        binding.textThemeTitle.text            = AppStrings.settingsThemeTitle.get(lang)
+        binding.textThemeDesc.text             = ThemePrefs.get(requireContext()).label.get(lang)
         binding.textSizeNamesTitle.text        = AppStrings.settingsSizeNamesTitle.get(lang)
         binding.textSizeNamesDesc.text         = AppStrings.settingsSizeNamesDesc.get(lang) + ": " +
             SizeNames.load(requireContext()).labels.joinToString(" / ")

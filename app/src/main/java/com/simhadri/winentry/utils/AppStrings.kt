@@ -153,6 +153,11 @@ object AppStrings {
              "जल्दी शुरू करने के लिए क्लाउड से प्रोडक्ट मास्टर सूची आयात करें — बाद में इसे अपने व्यवसाय के अनुसार बदल सकते हैं।\n\n" +
              "ऐप की सुविधाएँ समझने और अभ्यास के लिए नमूना शुरुआती स्टॉक और लेन-देन डेटा भी आयात कर सकते हैं।"
     )
+    val gettingStartedTap = L(
+        en = "Tap to complete setup",
+        te = "సెటప్ పూర్తి చేయడానికి నొక్కండి",
+        hi = "सेटअप पूरा करने के लिए टैप करें"
+    )
     val onboardingChecklist = L(
         en = "Setup Checklist",
         te = "సెటప్ చెక్‌లిస్ట్",
@@ -203,10 +208,11 @@ object AppStrings {
         te = "భాష",
         hi = "भाषा"
     )
+    // Same in every language, so anyone can find the language setting.
     val settingsLanguageTitle = L(
-        en = "App Language యాప్ భాష",
-        te = "యాప్-భాష App Language",
-        hi = "ऐप की भाषा App Language"
+        en = "App Language · యాప్ భాష · ऐप की भाषा",
+        te = "App Language · యాప్ భాష · ऐप की भाषा",
+        hi = "App Language · యాప్ భాష · ऐप की भाषा"
     )
     val settingsLanguageDesc = L(
         en = "English / తెలుగు / हिन्दी display",

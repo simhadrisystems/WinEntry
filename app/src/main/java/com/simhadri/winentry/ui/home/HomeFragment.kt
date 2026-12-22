@@ -295,6 +295,10 @@ class HomeFragment : Fragment() {
         val descSp  = if (te) 11f else 13f
 
         binding.textWelcome.text              = AppStrings.homeWelcome.get(lang)
+        // Always English plus the second language (Telugu by default, Hindi when chosen).
+        val second = if (lang == AppStrings.Lang.HI) AppStrings.Lang.HI else AppStrings.Lang.TE
+        binding.textGettingStartedTitle.text  = "Getting Started  ·  " + AppStrings.onboardingCardTitle.get(second)
+        binding.textGettingStartedDesc.text   = "Tap to complete setup  ·  " + AppStrings.gettingStartedTap.get(second)
         binding.textDailyStockTitle.text      = AppStrings.homeDailyStockTitle.get(lang)
         binding.textDailyStockDesc.text       = AppStrings.homeDailyStockDesc.get(lang)
         binding.textPurchasesTitle.text       = AppStrings.homePurchasesTitle.get(lang)

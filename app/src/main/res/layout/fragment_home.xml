@@ -172,6 +172,7 @@
                             android:orientation="vertical"
                             android:layout_marginStart="14dp">
                             <TextView
+                                android:id="@+id/textGettingStartedTitle"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="Getting Started  ·  ప్రారంభం"
@@ -179,6 +180,7 @@
                                 android:fontFamily="@font/ramabhadra_regular"
                                 android:textColor="@color/app_text_primary" />
                             <TextView
+                                android:id="@+id/textGettingStartedDesc"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="Tap to complete setup  ·  సెటప్ పూర్తి చేయడానికి నొక్కండి"

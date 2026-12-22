@@ -190,7 +190,7 @@ Navigation graph with five main destinations reachable via bottom navigation:
 
 ### Getting Started Onboarding (`ui/home/`)
 
-New users see a **Getting Started** module card on the Home screen (amber, always bilingual EN+TE). Tapping it opens `OnboardingDialogFragment` — a full-screen dialog with:
+New users see a **Getting Started** module card on the Home screen (amber, always English plus Telugu, or plus Hindi when Hindi is chosen). Tapping it opens `OnboardingDialogFragment` — a full-screen dialog with:
 - Language toggle (EN / తె) at the top that switches the app language live
 - Welcome text and 3-paragraph setup description (bilingual via `AppStrings`)
 - 4-step checklist: Business Info, Import Products, Import Sample Data (optional), Setup Opening Stock (optional)

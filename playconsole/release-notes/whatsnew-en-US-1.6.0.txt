@@ -1,0 +1,7 @@
+Daily Stock: each card shows the sale rate per size.
+Daily Stock Sheet: tick "Show sale rates" to add Sale Rate columns.
+Settings > Bottle Size Names: show Qts / Pints / Nips / Dips, 750 / 375 / 180 / 90 or your own names.
+Litre products (code + L) now show 1000 / 500 / 250 ml under the main brand. Add them from a brand in Product Master Data.
+Hindi language added. Settings > Light / Dark Theme.
+Fixed: 500 and 250 ml litre bottles counted as LL in the Daily Sale Summary.
+Dark mode text fixes.

@@ -1,5 +1,7 @@
 package com.simhadri.winentry.ui.purchases
 
+import com.simhadri.winentry.utils.ProductSizes
+import com.simhadri.winentry.utils.SizeNames
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
@@ -33,6 +35,9 @@ class GroupedPurchasesAdapter(
     private val onSelectionChanged: (Int) -> Unit,
     private val onReceivedDateTap: (invoiceNumber: String, purchaseDate: String, currentReceivedDate: String) -> Unit = { _, _, _ -> }
 ) : ListAdapter<GroupedItem, GroupedPurchasesAdapter.ViewHolder>(DIFF) {
+
+    var sizes: ProductSizes = ProductSizes(SizeNames())
+        set(value) { field = value; notifyDataSetChanged() }
 
     var isMultiSelectMode: Boolean = false
         set(value) { field = value; notifyDataSetChanged() }
@@ -141,7 +146,8 @@ class GroupedPurchasesAdapter(
                 }
                 dataRow.addView(TextView(ctx).apply {
                     layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 0.12f)
-                    text = size; textSize = 12f
+                    text = sizes.labelFor(p.productCode, size); textSize = 12f
+                    maxLines = 1
                     setTypeface(null, android.graphics.Typeface.BOLD)
                     setTextColor(android.graphics.Color.parseColor("#1565C0"))
                 })

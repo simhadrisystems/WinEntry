@@ -1,5 +1,7 @@
 package com.simhadri.winentry.ui.quicksale
 
+import com.simhadri.winentry.utils.ProductSizes
+import com.simhadri.winentry.utils.SizeNames
 import android.graphics.Color
 import android.text.Editable
 import android.text.TextWatcher
@@ -45,6 +47,9 @@ class QuickSaleEntryAdapter(
     private var colorDD = Color.parseColor("#CE93D8")
     private val colorError = Color.parseColor("#FFF44336")
 
+    var sizes: ProductSizes = ProductSizes(SizeNames())
+        set(value) { field = value; notifyDataSetChanged() }
+
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
         colorDD = ContextCompat.getColor(parent.context, R.color.app_color_dd)
         val binding = ItemQuickSaleEntryBinding.inflate(
@@ -71,6 +76,11 @@ class QuickSaleEntryAdapter(
 
         private val watchers = mutableMapOf<EditText, TextWatcher>()
         private var isBinding = false
+        private val sizeLabels = SizeNames.labelViews(binding.root)
+        private val slotViews = with(binding) {
+            mapOf("NN" to listOf(sizeLabels["NN"], editOpeningNN, editPurchaseNN, editClosingNN, textSaleNN, editDirectNN),
+                  "DD" to listOf(sizeLabels["DD"], editOpeningDD, editPurchaseDD, editClosingDD, textSaleDD, editDirectDD))
+        }
 
         fun bind(row: QuickSaleRow, mode: QuickSaleMode, showPurchase: Boolean) {
             isBinding = true
@@ -80,7 +90,14 @@ class QuickSaleEntryAdapter(
             binding.apply {
                 textProductCode.text = row.product.brandCode
                 val posLabel = if (row.product.dailySortKey in 1..998) "${row.product.dailySortKey}. " else ""
-                textProductName.text = "$posLabel${row.product.displayName}"
+                textProductName.text = "$posLabel${sizes.title(row.product)}"
+                sizeLabels.forEach { (code, view) -> SizeNames.setLabel(view, sizes.label(row.product, code)) }
+                slotViews.forEach { (code, views) ->
+                    val typed = listOf(row.opening, row.purchase, row.closing, row.directSale)
+                        .any { (if (code == "NN") it.nn else it.dd) != 0 }
+                    val shown = typed || sizes.isUsed(row.product, code)
+                    views.forEach { it?.visibility = if (shown) android.view.View.VISIBLE else android.view.View.INVISIBLE }
+                }
 
                 val isObCb = mode == QuickSaleMode.OB_CB
                 groupObCb.visibility = if (isObCb) View.VISIBLE else View.GONE

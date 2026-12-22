@@ -1,5 +1,6 @@
 package com.simhadri.winentry.ui.dailystock
 
+import com.simhadri.winentry.utils.ProductSizes
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -169,6 +170,7 @@ class DailyStockDataViewModel(application: Application) : AndroidViewModel(appli
 
                 // Anomaly check — needs DB. Skipped for opening-stock imports (see doc above).
                 val anomalyList = mutableListOf<String>()
+                val productSizes = ProductSizes.load(getApplication())
                 if (!treatAsOpeningStock) {
                     result.closingData.values.sortedBy { it.date }.forEach { ci ->
                         val product = products.find {
@@ -186,7 +188,7 @@ class DailyStockDataViewModel(application: Application) : AndroidViewModel(appli
                         ).forEach { sz ->
                             val sale = sz.ob + sz.pq - sz.cb
                             if (sale < 0) anomalyList.add(
-                                "${product.displayName}  ${sz.lbl}  ${fmt(ci.date)}" +
+                                "${productSizes.title(product)}  ${productSizes.label(product, sz.lbl)}  ${fmt(ci.date)}" +
                                 "  |  OB=${sz.ob} PQ=${sz.pq} CB=${sz.cb} → Sale=$sale"
                             )
                         }

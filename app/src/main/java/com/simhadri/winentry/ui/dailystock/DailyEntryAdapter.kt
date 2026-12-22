@@ -1,5 +1,7 @@
 package com.simhadri.winentry.ui.dailystock
 
+import com.simhadri.winentry.utils.ProductSizes
+import com.simhadri.winentry.utils.SizeNames
 import android.graphics.Color
 import android.text.Editable
 import android.text.TextWatcher
@@ -12,6 +14,7 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.simhadri.winentry.data.entity.DailyEntry
+import com.simhadri.winentry.data.entity.ProductSizeAmounts
 import com.simhadri.winentry.databinding.ItemDailyEntryBinding
 import androidx.core.content.ContextCompat
 import com.simhadri.winentry.R
@@ -36,6 +39,10 @@ class DailyEntryAdapter(
     private var colorDD             = Color.parseColor("#CE93D8") // overwritten in onCreateViewHolder from cb_text_dd
     private val colorDisabledBorder = Color.parseColor("#44888888")
     private val colorError          = Color.parseColor("#FFF44336")
+
+    /** Set once the product list is loaded; until then every card shows the shop's normal names. */
+    var sizes: ProductSizes = ProductSizes(SizeNames())
+        set(value) { field = value; notifyDataSetChanged() }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
         colorDD = ContextCompat.getColor(parent.context, R.color.cb_text_dd)
@@ -101,10 +108,11 @@ class DailyEntryAdapter(
 
                 // Product code in column-header label cell (fine print, top-left)
                 textProductCode.text = entry.product.brandCode
+                bindSizes(entry)
 
                 // Product name prefixed with its display position number
                 val posLabel = if (entry.product.dailySortKey in 1..998) "${entry.product.dailySortKey}. " else ""
-                textProductName.text = "$posLabel${entry.product.displayName}"
+                textProductName.text = "$posLabel${sizes.title(entry.product)}"
 
                 // ── Dirty (unsaved) indicator ─────────────────────
                 val dirty = isProductDirty(entry.product.id)
@@ -114,17 +122,17 @@ class DailyEntryAdapter(
                     hasNegativeSale -> {
                         // Red row — CB exceeds OB+PQ, user must correct closing balance
                         rowProductName.setBackgroundColor(android.graphics.Color.parseColor("#FFEBEE"))
-                        textProductName.text = "⚠ $posLabel${entry.product.displayName}"
+                        textProductName.text = "⚠ $posLabel${sizes.title(entry.product)}"
                         textProductName.setTextColor(android.graphics.Color.parseColor("#C62828"))
                     }
                     dirty -> {
                         rowProductName.setBackgroundColor(android.graphics.Color.parseColor("#FFF3E0"))
-                        textProductName.text = "$posLabel${entry.product.displayName}"
+                        textProductName.text = "$posLabel${sizes.title(entry.product)}"
                         textProductName.setTextColor(android.graphics.Color.parseColor("#E65100"))
                     }
                     else -> {
                         rowProductName.setBackgroundColor(android.graphics.Color.parseColor("#DDEEFF"))
-                        textProductName.text = "$posLabel${entry.product.displayName}"
+                        textProductName.text = "$posLabel${sizes.title(entry.product)}"
                         textProductName.setTextColor(android.graphics.Color.parseColor("#0D47A1"))
                     }
                 }
@@ -143,6 +151,7 @@ class DailyEntryAdapter(
 
                 // ── Static rows ───────────────────────────────────
                 bindObRowColor(entry)
+                bindRates(entry.saleRates)
                 textOpeningQQ.text = if (entry.opening.qq == 0) "–" else entry.opening.qq.toString()
                 textOpeningPP.text = if (entry.opening.pp == 0) "–" else entry.opening.pp.toString()
                 textOpeningNN.text = if (entry.opening.nn == 0) "–" else entry.opening.nn.toString()
@@ -418,6 +427,37 @@ class DailyEntryAdapter(
         // Called when DiffUtil detects only numeric values changed.
         // Updates OB/PQ/CB/sale text and sale amount — leaves card structure,
         // backgrounds, and watcher setup completely untouched.
+        private val sizeLabels = SizeNames.labelViews(binding.root)
+        private val slotViews = with(binding) {
+            mapOf(
+                "NN" to listOf(sizeLabels["NN"], textRateNN, textOpeningNN, editPurchaseNN, textSaleNN, editClosingNN),
+                "DD" to listOf(sizeLabels["DD"], textRateDD, textOpeningDD, editPurchaseDD, textSaleDD, editClosingDD))
+        }
+
+        /** Headings for this product's bottles; a slot it has no bottle for is blank unless it holds stock. */
+        private fun bindSizes(entry: DailyEntry) {
+            sizeLabels.forEach { (code, view) -> SizeNames.setLabel(view, sizes.label(entry.product, code)) }
+            val hasStock = mapOf(
+                "NN" to (entry.opening.nn != 0 || entry.purchase.nn != 0 || entry.closing.nn != 0),
+                "DD" to (entry.opening.dd != 0 || entry.purchase.dd != 0 || entry.closing.dd != 0))
+            slotViews.forEach { (code, views) ->
+                val shown = hasStock.getValue(code) || sizes.isUsed(entry.product, code)
+                views.forEach { it?.visibility = if (shown) View.VISIBLE else View.INVISIBLE }
+            }
+        }
+
+        private fun bindRates(r: ProductSizeAmounts) {
+            fun show(v: android.widget.TextView, rate: Double) {
+                v.text = when {
+                    rate <= 0.0 -> "–"
+                    rate % 1.0 == 0.0 -> rate.toLong().toString()
+                    else -> String.format(java.util.Locale.US, "%.2f", rate)
+                }
+            }
+            show(binding.textRateQQ, r.qq); show(binding.textRatePP, r.pp)
+            show(binding.textRateNN, r.nn); show(binding.textRateDD, r.dd)
+        }
+
         private fun bindObRowColor(entry: DailyEntry) {
             binding.rowOb.setBackgroundResource(
                 if (entry.isBaseline) R.color.daily_ob_row_baseline else R.color.daily_ob_row
@@ -428,8 +468,10 @@ class DailyEntryAdapter(
             isBinding = true
             binding.apply {
                 textProductCode.text = entry.product.brandCode
+                bindSizes(entry)
                 bindObRowColor(entry)
                 // Opening
+                bindRates(entry.saleRates)
                 textOpeningQQ.text = if (entry.opening.qq == 0) "–" else entry.opening.qq.toString()
                 textOpeningPP.text = if (entry.opening.pp == 0) "–" else entry.opening.pp.toString()
                 textOpeningNN.text = if (entry.opening.nn == 0) "–" else entry.opening.nn.toString()
@@ -479,7 +521,7 @@ class DailyEntryAdapter(
                     rowProductName.setBackgroundColor(android.graphics.Color.parseColor("#FFEBEE"))
                     val posLabel = if (entry.product.dailySortKey in 1..998)
                         "${entry.product.dailySortKey}. " else ""
-                    textProductName.text = "⚠ $posLabel${entry.product.displayName}"
+                    textProductName.text = "⚠ $posLabel${sizes.title(entry.product)}"
                     textProductName.setTextColor(android.graphics.Color.parseColor("#C62828"))
                 }
             }
@@ -498,7 +540,7 @@ class DailyEntryAdapter(
                 when {
                     hasNegativeSale -> {
                         rowProductName.setBackgroundColor(android.graphics.Color.parseColor("#FFEBEE"))
-                        textProductName.text = "⚠ $posLabel${entry.product.displayName}"
+                        textProductName.text = "⚠ $posLabel${sizes.title(entry.product)}"
                         textProductName.setTextColor(android.graphics.Color.parseColor("#C62828"))
                         btnSaveProduct.visibility   = View.VISIBLE
                         btnCancelProduct.visibility = View.VISIBLE
@@ -517,7 +559,7 @@ class DailyEntryAdapter(
                     }
                     dirty -> {
                         rowProductName.setBackgroundColor(android.graphics.Color.parseColor("#FFF3E0"))
-                        textProductName.text = "$posLabel${entry.product.displayName}"
+                        textProductName.text = "$posLabel${sizes.title(entry.product)}"
                         textProductName.setTextColor(android.graphics.Color.parseColor("#E65100"))
                         btnSaveProduct.visibility   = View.VISIBLE
                         btnCancelProduct.visibility = View.VISIBLE
@@ -536,7 +578,7 @@ class DailyEntryAdapter(
                     }
                     else -> {
                         rowProductName.setBackgroundColor(android.graphics.Color.parseColor("#DDEEFF"))
-                        textProductName.text = "$posLabel${entry.product.displayName}"
+                        textProductName.text = "$posLabel${sizes.title(entry.product)}"
                         textProductName.setTextColor(android.graphics.Color.parseColor("#0D47A1"))
                         btnSaveProduct.visibility   = View.GONE
                         btnCancelProduct.visibility = View.GONE
@@ -692,6 +734,7 @@ class DailyEntryAdapter(
                             (ddSale * entry.product.ddSalePrice)
             
             binding.textSaleAmount.text = String.format("₹%.2f", totalAmount)
+            bindRates(entry.copy(committedAmounts = null).saleRates)
         }
     }
 

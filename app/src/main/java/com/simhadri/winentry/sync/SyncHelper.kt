@@ -1,5 +1,6 @@
 package com.simhadri.winentry.sync
 
+import com.simhadri.winentry.utils.ProductSizes
 import android.content.Context
 import android.view.View
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -267,6 +268,7 @@ object SyncHelper {
                     val hasDups      = preview.dupRows.isNotEmpty()
                     val hasNotFound  = preview.notFoundCodes.isNotEmpty()
 
+                    val productSizes = ProductSizes.load(context)
                     val toReplace: List<Purchase> =
                         if (hasDups || hasNotFound) {
                             suspendCancellableCoroutine { cont ->
@@ -292,10 +294,10 @@ object SyncHelper {
                                             grouped.forEach { (_, rows) ->
                                                 rows.forEach { p ->
                                                     val sizes = buildString {
-                                                        if (p.qqTotalUnits > 0) append("QQ ")
-                                                        if (p.ppTotalUnits > 0) append("PP ")
-                                                        if (p.nnTotalUnits > 0) append("NN ")
-                                                        if (p.ddTotalUnits > 0) append("DD ")
+                                                        if (p.qqTotalUnits > 0) append("${productSizes.labelFor(p.productCode, "QQ")} ")
+                                                        if (p.ppTotalUnits > 0) append("${productSizes.labelFor(p.productCode, "PP")} ")
+                                                        if (p.nnTotalUnits > 0) append("${productSizes.labelFor(p.productCode, "NN")} ")
+                                                        if (p.ddTotalUnits > 0) append("${productSizes.labelFor(p.productCode, "DD")} ")
                                                     }.trim()
                                                     append("${rowNum.toString().padEnd(4)} ")
                                                     append(p.productCode.take(10).padEnd(10))

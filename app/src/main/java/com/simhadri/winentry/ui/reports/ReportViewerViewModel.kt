@@ -1,5 +1,7 @@
 package com.simhadri.winentry.ui.reports
 
+import com.simhadri.winentry.utils.ProductSizes
+import com.simhadri.winentry.utils.SizeNames
 import android.app.Application
 import android.os.Bundle
 import androidx.lifecycle.AndroidViewModel
@@ -8,6 +10,7 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.viewModelScope
 import com.simhadri.winentry.data.AppDatabase
 import com.simhadri.winentry.data.entity.DailyEntry
+import com.simhadri.winentry.data.entity.Product
 import com.simhadri.winentry.data.entity.DayReconciliation
 import com.simhadri.winentry.data.entity.ProductSizeQty
 import com.simhadri.winentry.data.entity.stockCode
@@ -50,6 +53,12 @@ class ReportViewerViewModel(app: Application) : AndroidViewModel(app) {
     private val _state = MutableLiveData<ReportState>()
     val state: LiveData<ReportState> = _state
 
+    private val sizeNames = SizeNames.load(getApp())
+    private var productSizes = ProductSizes(sizeNames)
+
+    private fun reportName(p: Product, max: Int = Int.MAX_VALUE) =
+        android.text.TextUtils.htmlEncode(productSizes.withSizes(p, max))
+
     /** Cached so print/share can access the HTML without re-querying. */
     var cachedHtml: String = ""
         private set
@@ -72,10 +81,12 @@ class ReportViewerViewModel(app: Application) : AndroidViewModel(app) {
         val date        = args.getString(ReportViewerFragment.ARG_DATE) ?: return
         val dateTo      = args.getString(ReportViewerFragment.ARG_DATE_TO) ?: date
         val title       = args.getString(ReportViewerFragment.ARG_TITLE) ?: "Report"
+        val showRates   = args.getBoolean(ReportViewerFragment.ARG_SHOW_RATES, false)
         val includeZero = args.getBoolean(ReportViewerFragment.ARG_INCLUDE_ZERO, false)
 
         viewModelScope.launch {
             try {
+                productSizes = ProductSizes.load(getApp())
                 val html = when (reportType) {
                     ReportViewerFragment.TYPE_PURCHASE_REPORT ->
                         buildPurchaseReportHtml(date, dateTo, title)
@@ -96,7 +107,7 @@ class ReportViewerViewModel(app: Application) : AndroidViewModel(app) {
                         when (reportType) {
                             ReportViewerFragment.TYPE_DAILY_SHEET      -> {
                                 val recon = db.dayReconciliationDao().getByDate(date)
-                                buildDailySheetHtml(date, entries, title, recon)
+                                buildDailySheetHtml(date, entries, title, recon, showRates)
                             }
                             ReportViewerFragment.TYPE_CLOSING_BALANCES ->
                                 buildClosingBalancesHtml(date, entries, title)
@@ -305,7 +316,7 @@ class ReportViewerViewModel(app: Application) : AndroidViewModel(app) {
             serialNo++
             bodyRows.append("""<tr class="prow">
                     <td class="n">$serialNo</td>
-                    <td colspan="5" style="font-weight:bold">${product.displayName}</td>
+                    <td colspan="5" style="font-weight:bold">${reportName(product)}</td>
                     <td class="r" style="font-weight:bold">${cur(totCost)}</td>
                 </tr>
                 $dateRows
@@ -364,7 +375,7 @@ class ReportViewerViewModel(app: Application) : AndroidViewModel(app) {
   <thead><tr>
     <th>#</th>
     <th style="text-align:left">Product / Date</th>
-    <th>QQ</th><th>PP</th><th>NN</th><th>DD</th>
+    ${sizeNames.htmlHeaders()}
     <th>Cost</th>
   </tr></thead>
   <tbody>
@@ -463,7 +474,7 @@ class ReportViewerViewModel(app: Application) : AndroidViewModel(app) {
             // Product header
             bodyRows.append("""<tr class="prow">
                 <td class="n">$serialNo</td>
-                <td colspan="5" style="font-weight:bold">${product.displayName}</td>
+                <td colspan="5" style="font-weight:bold">${reportName(product)}</td>
                 <td class="r" style="font-weight:bold">${cur(totalSale)}</td>
                 <td class="r" style="font-weight:bold">${cur(totalCost)}</td>
                 <td class="r" style="font-weight:bold;color:#16a34a">${cur(totalMargin)}</td>
@@ -485,7 +496,7 @@ class ReportViewerViewModel(app: Application) : AndroidViewModel(app) {
                 val mgnPerUnit = if (sz.qty > 0) szMargin / sz.qty else sz.sellP - sz.buyP
                 bodyRows.append("""<tr class="drow">
                     <td></td>
-                    <td class="sl">${sz.label}</td>
+                    <td class="sl">${android.text.TextUtils.htmlEncode(productSizes.label(product, sz.label))}</td>
                     <td class="n">${qty(sz.qty)}</td>
                     <td class="r">${cur(sz.buyP)}</td>
                     <td class="r">${cur(sz.sellP)}</td>
@@ -585,7 +596,7 @@ class ReportViewerViewModel(app: Application) : AndroidViewModel(app) {
 
     fun buildDailySheetHtml(
         date: String, entries: List<DailyEntry>, @Suppress("UNUSED_PARAMETER") title: String,
-        recon: DayReconciliation? = null
+        recon: DayReconciliation? = null, showRates: Boolean = false
     ): String {
         val displayDate = formatDate(date)
         val generatedOn = SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.getDefault()).format(Date())
@@ -602,6 +613,12 @@ class ReportViewerViewModel(app: Application) : AndroidViewModel(app) {
         fun cur(v: Double): String = if (v == 0.0) "-"
             else "₹" + java.text.NumberFormat.getNumberInstance(inLocale)
                 .apply { minimumFractionDigits = 2; maximumFractionDigits = 2 }.format(v)
+
+        fun rate(v: Double): String = when {
+            v <= 0.0       -> "-"
+            v % 1.0 == 0.0 -> v.toLong().toString()
+            else           -> String.format(Locale.US, "%.2f", v)
+        }
 
         // Totals
         var totObQQ = 0; var totObPP = 0; var totObNN = 0; var totObDD = 0
@@ -627,7 +644,7 @@ class ReportViewerViewModel(app: Application) : AndroidViewModel(app) {
             totSale += saleAmt
             """<tr>
                 <td class="n">$rowSerial</td>
-                <td>${p.displayName.take(18)}</td>
+                <td>${reportName(p, 18)}</td>
                 <td class="n">${qty(e.opening.qq)}</td><td class="n">${qty(e.opening.pp)}</td>
                 <td class="n">${qty(e.opening.nn)}</td><td class="n">${qty(e.opening.dd)}</td>
                 <td class="n">${qty(e.purchase.qq)}</td><td class="n">${qty(e.purchase.pp)}</td>
@@ -636,6 +653,8 @@ class ReportViewerViewModel(app: Application) : AndroidViewModel(app) {
                 <td class="n">${qty(e.closing.nn)}</td><td class="n">${qty(e.closing.dd)}</td>
                 <td class="n">${qty(e.sale.qq)}</td><td class="n">${qty(e.sale.pp)}</td>
                 <td class="n">${qty(e.sale.nn)}</td><td class="n">${qty(e.sale.dd)}</td>
+                ${if (showRates) listOf(p.qqSalePrice, p.ppSalePrice, p.nnSalePrice, p.ddSalePrice)
+                    .joinToString("") { "<td class=\"n\">${rate(it)}</td>" } else ""}
                 <td class="r">${cur(saleAmt)}</td>
             </tr>"""
         }
@@ -687,13 +706,15 @@ class ReportViewerViewModel(app: Application) : AndroidViewModel(app) {
       <th colspan="4">Purchase</th>
       <th colspan="4">Closing Balance</th>
       <th colspan="4">Sale Qty</th>
+      ${if (showRates) "<th colspan=\"4\">Sale Rate</th>" else ""}
       <th rowspan="2" style="vertical-align:middle">Sale Amt</th>
     </tr>
     <tr>
-      <th>QQ</th><th>PP</th><th>NN</th><th>DD</th>
-      <th>QQ</th><th>PP</th><th>NN</th><th>DD</th>
-      <th>QQ</th><th>PP</th><th>NN</th><th>DD</th>
-      <th>QQ</th><th>PP</th><th>NN</th><th>DD</th>
+      ${sizeNames.htmlHeaders()}
+      ${sizeNames.htmlHeaders()}
+      ${sizeNames.htmlHeaders()}
+      ${sizeNames.htmlHeaders()}
+      ${if (showRates) sizeNames.htmlHeaders() else ""}
     </tr>
   </thead>
   <tbody>
@@ -708,6 +729,7 @@ class ReportViewerViewModel(app: Application) : AndroidViewModel(app) {
       <td class="n">${qty(totCbNN)}</td><td class="n">${qty(totCbDD)}</td>
       <td class="n">${qty(totSqQQ)}</td><td class="n">${qty(totSqPP)}</td>
       <td class="n">${qty(totSqNN)}</td><td class="n">${qty(totSqDD)}</td>
+      ${if (showRates) "<td colspan=\"4\"></td>" else ""}
       <td class="r">${cur(totSale)}</td>
     </tr>
   </tbody>
@@ -800,7 +822,7 @@ ${if (recon != null) """
             totValuePurchase += valuePurchase
             """<tr>
                 <td class="n">$rowSerial</td>
-                <td>${p.displayName.take(28)}</td>
+                <td>${reportName(p, 28)}</td>
                 <td class="n">${qty(c.qq)}</td><td class="n">${qty(c.pp)}</td>
                 <td class="n">${qty(c.nn)}</td><td class="n">${qty(c.dd)}</td>
                 <td class="n">${if (c.qq > 0) rate(p.qqPurchasePrice) else ""}</td><td class="n">${if (c.pp > 0) rate(p.ppPurchasePrice) else ""}</td>
@@ -859,9 +881,9 @@ ${if (recon != null) """
       <th rowspan="2" style="vertical-align:middle">Closing Value<br>(Sale Price)</th>
     </tr>
     <tr>
-      <th>QQ</th><th>PP</th><th>NN</th><th>DD</th>
-      <th>QQ</th><th>PP</th><th>NN</th><th>DD</th>
-      <th>QQ</th><th>PP</th><th>NN</th><th>DD</th>
+      ${sizeNames.htmlHeaders()}
+      ${sizeNames.htmlHeaders()}
+      ${sizeNames.htmlHeaders()}
     </tr>
   </thead>
   <tbody>
@@ -947,7 +969,7 @@ ${if (recon != null) """
                 grpCbNN += e.closing.nn; grpCbDD += e.closing.dd
                 bodyRows.append("""<tr>
                     <td class="n">$serialNo</td>
-                    <td>${p.displayName.take(18)}</td>
+                    <td>${reportName(p, 18)}</td>
                     <td class="n">${qty(e.opening.qq)}</td><td class="n">${qty(e.opening.pp)}</td>
                     <td class="n">${qty(e.opening.nn)}</td><td class="n">${qty(e.opening.dd)}</td>
                     <td class="n">${qty(e.purchase.qq)}</td><td class="n">${qty(e.purchase.pp)}</td>
@@ -1024,9 +1046,9 @@ ${if (recon != null) """
       <th colspan="4">Closing Balance</th>
     </tr>
     <tr>
-      <th>QQ</th><th>PP</th><th>NN</th><th>DD</th>
-      <th>QQ</th><th>PP</th><th>NN</th><th>DD</th>
-      <th>QQ</th><th>PP</th><th>NN</th><th>DD</th>
+      ${sizeNames.htmlHeaders()}
+      ${sizeNames.htmlHeaders()}
+      ${sizeNames.htmlHeaders()}
     </tr>
   </thead>
   <tbody>
@@ -1076,16 +1098,22 @@ ${if (recon != null) """
         }
 
         // Size-wise table. The product master has no ml sizes, so beer QQ is 650ml, PP 500ml
-        // and anything smaller 330ml; a brand code ending in L is the 1000ml (LL) product.
+        // and anything smaller 330ml. A litre product (code ending in L) holds 1000, 500 and
+        // 250 ml; the last two get a column only on days they have stock.
         val sizeCols = linkedMapOf("DD" to Movement(), "NN" to Movement(), "PP" to Movement(),
             "QQ" to Movement(), "LL" to Movement(), "650ML" to Movement(), "500ML" to Movement(),
             "330ML" to Movement())
+        val litreCols = linkedMapOf("LL 500" to Movement(), "LL 250" to Movement())
         for (e in entries) {
             val slot = groups.slotFor(e.product.productType)
             if (slot == Slot.NONE) continue
             val beer = slot == Slot.BEER
             val ll = !beer && e.product.brandCode.endsWith("L", ignoreCase = true)
-            fun col(size: String) = sizeCols.getValue(when {
+            val litre = productSizes.kind(e.product) == ProductSizes.Kind.LITRE
+            fun col(size: String) = if (ll && litre && size == "PP") litreCols.getValue("LL 500")
+                else if (ll && litre && size == "NN") litreCols.getValue("LL 250")
+                else sizeCols.getValue(when {
+                ll && litre && size == "DD" -> "DD"
                 ll -> "LL"
                 beer && size == "QQ" -> "650ML"
                 beer && size == "PP" -> "500ML"
@@ -1097,6 +1125,7 @@ ${if (recon != null) """
             col("NN").add(e.opening.nn, e.purchase.nn, e.closing.nn, e.sale.nn)
             col("DD").add(e.opening.dd, e.purchase.dd, e.closing.dd, e.sale.dd)
         }
+        for ((label, m) in litreCols) if (m.ob != 0 || m.rcpt != 0 || m.cb != 0 || m.sale != 0) sizeCols[label] = m
         val sizeTotal = Movement().also { t -> sizeCols.values.forEach(t::add) }
 
         val shown = SaleSummaryGroups.REPORT_ORDER.filter {
@@ -1126,7 +1155,7 @@ ${if (recon != null) """
             val total = Movement().also { t -> cells.forEach(t::add) }
             if (groups.showsSizes(slot)) {
                 lines += Line(groups.label(slot), null)
-                sizeRows(slot, cells).forEach { (s, m) -> lines += Line(" $s", m) }
+                sizeRows(slot, cells).forEach { (s, m) -> lines += Line(" ${sizeNames.of(s)}", m) }
                 lines += Line(" Total", total)
             } else {
                 lines += Line(groups.label(slot), total)
@@ -1151,11 +1180,11 @@ ${if (recon != null) """
             append("```\n")
             append("*SIZE-WISE*\n```\n")
             val sw = maxOf(w, "Total".length + 1)
-            val slw = 7
+            val slw = maxOf(7, sizeCols.keys.maxOf { sizeNames.of(it).length } + 1)
             append("".padEnd(slw) + "OB".padStart(sw) + "Rcpt".padStart(sw) + "Total".padStart(sw) +
                 "Sale".padStart(sw) + "CB".padStart(sw) + "\n")
             for ((label, m) in sizeCols + ("TOTAL" to sizeTotal)) {
-                append(label.padEnd(slw) + "${m.ob}".padStart(sw) + "${m.rcpt}".padStart(sw) +
+                append(sizeNames.of(label).padEnd(slw) + "${m.ob}".padStart(sw) + "${m.rcpt}".padStart(sw) +
                     "${m.ob + m.rcpt}".padStart(sw) + "${m.sale}".padStart(sw) + "${m.cb}".padStart(sw) + "\n")
             }
             append("```")
@@ -1174,7 +1203,7 @@ ${if (recon != null) """
             val total = Movement().also { t -> cells.forEach(t::add) }
             if (groups.showsSizes(slot)) {
                 body.append("""<tr class="g"><td colspan="5">${groups.label(slot)}</td></tr>""")
-                sizeRows(slot, cells).forEach { (s, m) -> body.append(row("", s, m)) }
+                sizeRows(slot, cells).forEach { (s, m) -> body.append(row("", sizeNames.html(s), m)) }
                 body.append(row("t", "${groups.label(slot)} Total", total))
             } else {
                 body.append(row("t", groups.label(slot), total))
@@ -1190,7 +1219,7 @@ ${if (recon != null) """
             """<tr class="$cls"><td class="l">$label</td>""" +
                 allCols.joinToString("") { "<td>${n(v(it))}</td>" } + "</tr>"
         val sizeTable = """<div class="sw"><table class="st">
-  <thead><tr><th class="dt">$dmyShort</th>${sizeCols.keys.joinToString("") { "<th>$it</th>" }}<th>TOTAL</th></tr></thead>
+  <thead><tr><th class="dt">$dmyShort</th>${sizeCols.keys.joinToString("") { "<th>${sizeNames.html(it)}</th>" }}<th>TOTAL</th></tr></thead>
   <tbody>
     ${sizeRow("", "OPENING") { it.ob }}
     ${sizeRow("rc", "RECEIPTS") { it.rcpt }}

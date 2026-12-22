@@ -24,6 +24,23 @@ data class DailyEntry(
             (sale.nn * product.nnSalePrice) +
             (sale.dd * product.ddSalePrice)
 
+    /**
+     * Sale rate per size: the rate the saved amount was made at when the size sold something,
+     * otherwise the current master price. Sale qty x rate therefore always gives [saleAmount].
+     */
+    val saleRates: ProductSizeAmounts
+        get() {
+            val ca = committedAmounts
+            fun rate(amount: Double?, qty: Int, master: Double) =
+                if (amount != null && qty > 0) amount / qty else master
+            return ProductSizeAmounts(
+                rate(ca?.qq, sale.qq, product.qqSalePrice),
+                rate(ca?.pp, sale.pp, product.ppSalePrice),
+                rate(ca?.nn, sale.nn, product.nnSalePrice),
+                rate(ca?.dd, sale.dd, product.ddSalePrice)
+            )
+        }
+
     // True when this committed row was locked at a different sell price than the current master.
     val hasPriceMismatch: Boolean
         get() {

@@ -1,5 +1,7 @@
 package com.simhadri.winentry.ui.products
 
+import androidx.room.withTransaction
+import com.simhadri.winentry.utils.ProductSizes
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LiveData
@@ -55,6 +57,36 @@ class ProductViewModel(application: Application) : AndroidViewModel(application)
             }
         }
     }
+
+    /** Creates the code + L product directly after [main]. Returns why it could not, or null when done. */
+    suspend fun addLitreProduct(main: Product, sizes: List<LitreSizesDialog.Size>): String? =
+        kotlinx.coroutines.withContext(Dispatchers.IO) {
+            try {
+                val products = dao.getAllProductsSync()
+                val current = products.firstOrNull { it.id == main.id } ?: return@withContext "Product not found"
+                val draft = ProductSizes.newLitreProduct(current, 0)
+                products.firstOrNull { it.brandCode.equals(draft.brandCode, true) }?.let {
+                    return@withContext "Brand code ${draft.brandCode} is already used by ${it.displayName}"
+                }
+                val moves = ProductSizes.sortKeysToMakeRoom(current, products)
+                val taken = products.any { it.dailySortKey == current.dailySortKey + 1 }
+                val sortKey = if (current.dailySortKey >= 998 || (taken && moves.isEmpty())) current.dailySortKey
+                    else current.dailySortKey + 1
+                val (l, half, quarter) = sizes
+                com.simhadri.winentry.data.AppDatabase.getInstance(getApplication()).withTransaction {
+                    dao.setSortKeys(moves)
+                    dao.insertProduct(draft.copy(
+                        dailySortKey = sortKey,
+                        qqPurchasePrice = l.purchase, qqSalePrice = l.sale, qqUnitsPerBox = l.unitsPerBox,
+                        ppPurchasePrice = half.purchase, ppSalePrice = half.sale, ppUnitsPerBox = half.unitsPerBox,
+                        nnPurchasePrice = quarter.purchase, nnSalePrice = quarter.sale, nnUnitsPerBox = quarter.unitsPerBox))
+                }
+                null
+            } catch (e: Exception) {
+                ErrorLogger.log(getApplication(), "Products", "Litre product failed main=${main.brandCode}", e)
+                e.message ?: "Unknown error"
+            }
+        }
 
     fun update(product: Product) {
         viewModelScope.launch(Dispatchers.IO) {

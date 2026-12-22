@@ -1,5 +1,9 @@
 package com.simhadri.winentry.ui.products
 
+import com.simhadri.winentry.utils.LangPrefs
+import com.simhadri.winentry.utils.AppStrings
+import com.simhadri.winentry.utils.ProductSizes
+import com.simhadri.winentry.utils.SizeNames
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.os.Bundle
@@ -48,6 +52,38 @@ class ProductFormDialog : DialogFragment() {
         editingProduct = arguments?.getSerializable(ARG_PRODUCT) as? Product
     }
 
+    private var sizeLabels: Map<String, android.widget.TextView> = emptyMap()
+    private var productSizes = ProductSizes(SizeNames())
+
+    /** Label for the product as typed so far. */
+    private fun formLabel(code: String): String {
+        val name = binding.editProductName.text.toString() + " " + binding.editDisplayName.text.toString()
+        val type = TypeLabels.codeFromDisplay(binding.spinnerProductType.text.toString())
+        return productSizes.label(productSizes.kind(type, binding.editBrandCode.text.toString(), name), code, name)
+    }
+
+    /** Offered on a saved main brand that has no 1000/500/250 ml product yet. */
+    private fun setupLitreButton() {
+        val main = editingProduct ?: return
+        val possible = productSizes.kind(main) == ProductSizes.Kind.STANDARD && productSizes.litreProductOf(main) == null
+        binding.buttonAddLitre.visibility = if (possible) View.VISIBLE else View.GONE
+        binding.buttonAddLitre.text = AppStrings.addLitreSizes.get(LangPrefs.get(requireContext()))
+        binding.buttonAddLitre.setOnClickListener {
+            LitreSizesDialog.show(requireContext()) { sizes ->
+                viewLifecycleOwner.lifecycleScope.launch {
+                    val problem = viewModel.addLitreProduct(main, sizes)
+                    if (problem != null) {
+                        AppDialogs.info(requireContext(), AppStrings.addLitreSizes.get(LangPrefs.get(requireContext())), problem)
+                    } else {
+                        productSizes = ProductSizes.load(requireContext())
+                        binding.buttonAddLitre.visibility = View.GONE
+                        Toast.makeText(requireContext(), "${main.brandCode}L added", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+        }
+    }
+
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -61,6 +97,13 @@ class ProductFormDialog : DialogFragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        sizeLabels = SizeNames.labelViews(view)
+        productSizes = ProductSizes(SizeNames.load(requireContext()))
+        viewLifecycleOwner.lifecycleScope.launch {
+            productSizes = ProductSizes.load(requireContext())
+            updateGeneratedCodes()
+            setupLitreButton()
+        }
 
         ViewCompat.setOnApplyWindowInsetsListener(view) { _, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
@@ -145,11 +188,12 @@ class ProductFormDialog : DialogFragment() {
         val brandCode = binding.editBrandCode.text.toString().trim().uppercase()
         val productType = TypeLabels.codeFromDisplay(binding.spinnerProductType.text.toString())
 
+        sizeLabels.forEach { (code, label) -> SizeNames.setLabel(label, formLabel(code)) }
         if (brandCode.isNotEmpty() && productType.isNotEmpty()) {
-            binding.textQqCode.text = "QQ: ${productType}${brandCode}QQ"
-            binding.textPpCode.text = "PP: ${productType}${brandCode}PP"
-            binding.textNnCode.text = "NN: ${productType}${brandCode}NN"
-            binding.textDdCode.text = "DD: ${productType}${brandCode}DD"
+            binding.textQqCode.text = "${formLabel("QQ")}: ${productType}${brandCode}QQ"
+            binding.textPpCode.text = "${formLabel("PP")}: ${productType}${brandCode}PP"
+            binding.textNnCode.text = "${formLabel("NN")}: ${productType}${brandCode}NN"
+            binding.textDdCode.text = "${formLabel("DD")}: ${productType}${brandCode}DD"
         }
     }
 
@@ -189,10 +233,10 @@ class ProductFormDialog : DialogFragment() {
                 editSerialNo.setText(product.serialNo.toString())
                 switchActive.isChecked = product.isActive  // triggers colour listener below
 
-                textQqCode.text = "QQ: ${product.qqCode}"
-                textPpCode.text = "PP: ${product.ppCode}"
-                textNnCode.text = "NN: ${product.nnCode}"
-                textDdCode.text = "DD: ${product.ddCode}"
+                textQqCode.text = "${formLabel("QQ")}: ${product.qqCode}"
+                textPpCode.text = "${formLabel("PP")}: ${product.ppCode}"
+                textNnCode.text = "${formLabel("NN")}: ${product.nnCode}"
+                textDdCode.text = "${formLabel("DD")}: ${product.ddCode}"
 
                 editQqPurchase.setText(if (product.qqPurchasePrice > 0) product.qqPurchasePrice.toString() else "0.0")
                 editQqSale.setText(if (product.qqSalePrice > 0) product.qqSalePrice.toString() else "0.0")
@@ -323,8 +367,10 @@ class ProductFormDialog : DialogFragment() {
             return
         }
 
-        if (brandCode.length > 5) {
-            binding.editBrandCode.error = "Max 5 characters"
+        // A litre product's code is its main brand's code plus L
+        val maxCode = if (brandCode.endsWith("L")) 6 else 5
+        if (brandCode.length > maxCode) {
+            binding.editBrandCode.error = "Max $maxCode characters"
             return
         }
         
@@ -393,7 +439,7 @@ class ProductFormDialog : DialogFragment() {
                     binding.editAliases.error = "No spaces in alias codes: '$alias'"
                     return
                 }
-                if (alias.length > 5) {
+                if (alias.length > (if (alias.endsWith("L", true)) 6 else 5)) {
                     binding.editAliases.error = "Alias '$alias' too long (max 5 chars)"
                     return
                 }

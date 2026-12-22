@@ -11,10 +11,13 @@ import com.simhadri.winentry.data.entity.DailyStock
 import com.simhadri.winentry.data.entity.Product
 import com.simhadri.winentry.data.entity.Purchase
 import com.simhadri.winentry.data.entity.stockCode
+import com.simhadri.winentry.ui.products.LitreSizesDialog
+import com.simhadri.winentry.ui.products.ProductViewModel
 import com.simhadri.winentry.ui.reports.ReportViewerFragment
 import com.simhadri.winentry.ui.reports.ReportViewerViewModel
 import com.simhadri.winentry.utils.SaleSummaryGroups
 import com.simhadri.winentry.utils.SaleSummaryGroups.Slot
+import com.simhadri.winentry.utils.SizeNames
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -47,6 +50,7 @@ class SaleSummaryReportTest {
         db = Room.inMemoryDatabaseBuilder(ctx, AppDatabase::class.java).allowMainThreadQueries().build()
         instanceField.set(null, db)
         ctx.getSharedPreferences("sale_summary_groups", Context.MODE_PRIVATE).edit().clear().commit()
+        ctx.getSharedPreferences("size_names", Context.MODE_PRIVATE).edit().clear().commit()
         ctx.getSharedPreferences("business_info", Context.MODE_PRIVATE).edit()
             .putString("business_name", "SIMHADRI WINES").putString("licence_no", "GSND-07 GBL").commit()
         seed()
@@ -57,6 +61,7 @@ class SaleSummaryReportTest {
         instanceField.set(null, realInstance)
         db.close()
         ctx.getSharedPreferences("sale_summary_groups", Context.MODE_PRIVATE).edit().clear().commit()
+        ctx.getSharedPreferences("size_names", Context.MODE_PRIVATE).edit().clear().commit()
     }
 
     private fun product(type: String, code: String, active: Boolean = true) = Product(
@@ -98,12 +103,13 @@ class SaleSummaryReportTest {
             productName = w.productName, qqTotalUnits = 12, invoiceNumber = "INV1"))
     }
 
-    private fun load(date: String): ReportViewerViewModel {
+    private fun load(date: String, type: String = ReportViewerFragment.TYPE_SALE_SUMMARY, rates: Boolean = false): ReportViewerViewModel {
         lateinit var vm: ReportViewerViewModel
         instr.runOnMainSync {
             vm = ReportViewerViewModel(ctx.applicationContext as Application)
             vm.loadReport(Bundle().apply {
-                putString(ReportViewerFragment.ARG_REPORT_TYPE, ReportViewerFragment.TYPE_SALE_SUMMARY)
+                putString(ReportViewerFragment.ARG_REPORT_TYPE, type)
+                putBoolean(ReportViewerFragment.ARG_SHOW_RATES, rates)
                 putString(ReportViewerFragment.ARG_DATE, date)
                 putString(ReportViewerFragment.ARG_TITLE, "Daily Sale Report")
             })
@@ -114,8 +120,8 @@ class SaleSummaryReportTest {
             check(System.currentTimeMillis() < end) { "timed out, state=${vm.state.value}" }
             Thread.sleep(50)
         }
-        File(ctx.getExternalFilesDir(null), "sale_summary_$date.html").writeText(vm.cachedHtml)
-        File(ctx.getExternalFilesDir(null), "sale_summary_$date.txt").writeText(vm.cachedText)
+        File(ctx.getExternalFilesDir(null), "${type}_$date$rates.html").writeText(vm.cachedHtml)
+        File(ctx.getExternalFilesDir(null), "${type}_$date$rates.txt").writeText(vm.cachedText)
         return vm
     }
 
@@ -192,5 +198,83 @@ class SaleSummaryReportTest {
         assertEquals(listOf(0, 0, 0, 0, 0), nums(t, "330ML"))
         assertEquals(listOf(901, 12, 913, 80, 833), nums(t, "TOTAL"))
         assertTrue(vm.cachedHtml.contains("CLOSING BALANCE") && vm.cachedHtml.contains("14/10/26"))
+    }
+
+    @Test
+    fun ownSizeNames_showInMessageAndReport_beerAndLitreUnchanged() {
+        SizeNames.save(ctx, SizeNames("Quarters", "Pints", "Nips", "Mini"))
+        val vm = load(d)
+        val t = vm.cachedText
+        assertEquals(listOf(165, 12, 154, 23), nums(t, " Quarters"))
+        assertEquals(listOf(141, 12, 153, 22, 131), nums(t, "Quarters"))
+        assertEquals(listOf(30, 0, 30, 3, 27), nums(t, "LL"))
+        assertEquals(listOf(300, 0, 300, 20, 280), nums(t, "650ML"))
+        assertFalse(Regex("\\b(QQ|PP|NN|DD)\\b").containsMatchIn(t + vm.cachedHtml))
+        val block = t.substringAfter("*SIZE-WISE*").substringAfter("```\n").substringBefore("```").trimEnd().lines()
+        assertEquals("columns must line up", 1, block.map { it.length }.toSet().size)
+    }
+
+    @Test
+    fun dailySheet_ratesColumnsOnlyWhenAsked() {
+        runBlocking {
+            db.productDao().updateProduct(db.productDao().getAllProductsSync().first { it.stockCode == "WA1" }
+                .copy(qqSalePrice = 650.0, ppSalePrice = 330.5))
+        }
+        val type = ReportViewerFragment.TYPE_DAILY_SHEET
+        fun cells(html: String, marker: String) =
+            Regex("<t[dh][ >]").findAll(html.substringAfter(marker).substringBefore("</tr>")).count()
+        SizeNames.save(ctx, SizeNames.PRESETS[1])
+        val off = load(d, type).cachedHtml
+        val on  = load(d, type, rates = true).cachedHtml
+        assertFalse(off.contains("Sale Rate"))
+        assertTrue(on.contains("<th colspan=\"4\">Sale Rate</th>"))
+        assertTrue(on.contains("<td class=\"n\">650</td><td class=\"n\">330.50</td><td class=\"n\">-</td>"))
+        // the row for WA1: everything after its name cell
+        assertEquals(17, cells(off, "<td>WA1</td>")); assertEquals(21, cells(on, "<td>WA1</td>"))
+        val names = "<th>Qts</th><th>Pints</th><th>Nips</th><th>Dips</th>"
+        assertEquals(4, off.split(names).size - 1); assertEquals(5, on.split(names).size - 1)
+    }
+
+    /** 1199 / 1199L as in the shop's product list: 1000, 500 and 250 ml must not all count as litres. */
+    @Test
+    fun litreProduct_countsEachBottleSize_andTakesTheMainName() {
+        runBlocking {
+            db.productDao().insertProducts(listOf(
+                product("W", "1199").copy(displayName = "MC NO.1 LUXURY", qqSalePrice = 730.0),
+                product("W", "1199L").copy(displayName = "MC NO.1 1000ml", qqSalePrice = 950.0, ppSalePrice = 480.0, nnSalePrice = 250.0)))
+            db.dailyStockDao().upsertCommittedBatch(listOf(
+                row(d, "W1199L", intArrayOf(10, 20, 30, 0), intArrayOf(9, 18, 27, 0))))
+        }
+        val vm = load(d)
+        val t = vm.cachedText
+        assertEquals(listOf(40, 0, 40, 4, 36), nums(t, "LL"))
+        assertEquals(listOf(20, 0, 20, 2, 18), nums(t, "LL 500"))
+        assertEquals(listOf(30, 0, 30, 3, 27), nums(t, "LL 250"))
+        assertEquals(listOf(961, 12, 973, 86, 887), nums(t, "TOTAL"))
+        for (type in listOf(ReportViewerFragment.TYPE_DAILY_SHEET, ReportViewerFragment.TYPE_CLOSING_BALANCES,
+                ReportViewerFragment.TYPE_BRAND_WISE_REPORT)) {
+            val html = load(d, type).cachedHtml
+            assertTrue(type, html.contains("MC NO.1 LUXURY (1000/500/250)"))
+            assertFalse(type, html.contains("MC NO.1 1000ml"))
+        }
+    }
+
+    @Test
+    fun addLitreProduct_sitsAfterMain_andRefusesASecondOne() = runBlocking {
+        db.productDao().insertProducts(listOf(
+            product("W", "1199").copy(displayName = "MC NO.1 LUXURY", dailySortKey = 13, aliases = "A214, C214"),
+            product("W", "900").copy(dailySortKey = 14), product("W", "901").copy(dailySortKey = 16)))
+        val dao = db.productDao()
+        val main = dao.getAllProductsSync().first { it.brandCode == "1199" }
+        lateinit var vm: ProductViewModel
+        instr.runOnMainSync { vm = ProductViewModel(ctx.applicationContext as Application) }
+        val sizes = listOf(LitreSizesDialog.Size(900.0, 950.0, 9), LitreSizesDialog.Size(0.0, 0.0, 24), LitreSizesDialog.Size(240.0, 250.0, 24))
+        assertEquals(null, vm.addLitreProduct(main, sizes))
+        val l = dao.getAllProductsSync().first { it.brandCode == "1199L" }
+        assertEquals(listOf(14, "W1199LQQ", "A214L,C214L", 950.0, 9, 250.0),
+            listOf(l.dailySortKey, l.qqCode, l.aliases, l.qqSalePrice, l.qqUnitsPerBox, l.nnSalePrice))
+        val keys = dao.getAllProductsSync().associate { it.brandCode to it.dailySortKey }
+        assertEquals(listOf(13, 15, 16), listOf("1199", "900", "901").map { keys[it] })
+        assertTrue(vm.addLitreProduct(main, sizes)!!.contains("already used"))
     }
 }

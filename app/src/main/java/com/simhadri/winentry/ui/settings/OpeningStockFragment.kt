@@ -1,5 +1,7 @@
 package com.simhadri.winentry.ui.settings
 
+import com.simhadri.winentry.utils.ProductSizes
+import com.simhadri.winentry.utils.SizeNames
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
@@ -397,6 +399,8 @@ class OpeningStockFragment : Fragment() {
         return root
     }
 
+    private var productSizes = ProductSizes(SizeNames())
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         (activity as? AppCompatActivity)?.supportActionBar?.hide()
@@ -426,6 +430,7 @@ class OpeningStockFragment : Fragment() {
         adapter = OpeningStockAdapter(
             products    = emptyList(),
             quantities  = quantities,
+            sizes       = { productSizes },
             onChanged   = {
                 hasUnsavedChanges = true
                 updateSummary()
@@ -613,10 +618,10 @@ class OpeningStockFragment : Fragment() {
             setBackgroundColor(android.graphics.Color.parseColor("#1565C0"))
             setPadding(dp(8), dp(5), dp(8), dp(5))
             addView(headerCell("Product / Code", 0, 2.8f))
-            addView(headerCell("QQ", android.view.Gravity.CENTER))
-            addView(headerCell("PP", android.view.Gravity.CENTER))
-            addView(headerCell("NN", android.view.Gravity.CENTER))
-            addView(headerCell("DD", android.view.Gravity.CENTER))
+            addView(headerCell(SizeNames.load(requireContext()).of("QQ"), android.view.Gravity.CENTER))
+            addView(headerCell(SizeNames.load(requireContext()).of("PP"), android.view.Gravity.CENTER))
+            addView(headerCell(SizeNames.load(requireContext()).of("NN"), android.view.Gravity.CENTER))
+            addView(headerCell(SizeNames.load(requireContext()).of("DD"), android.view.Gravity.CENTER))
             addView(headerCell("Units\n₹Value", android.view.Gravity.CENTER))
         }
     }
@@ -909,8 +914,10 @@ class OpeningStockFragment : Fragment() {
     // ── Data loading ──────────────────────────────────────────────────────────
 
     private fun loadProducts() {
+        val context = requireContext()
         lifecycleScope.launch {
             products = repository.getActiveProductsSortedSync()
+            productSizes = ProductSizes.load(context)
             quantities.clear()
             products.forEach { quantities[it.id] = IntArray(4) }
 
@@ -1196,8 +1203,7 @@ class OpeningStockFragment : Fragment() {
     }
 
     private fun correctionSummary(changes: List<DailyStockRepository.BaselineChange>): String {
-        val names = products.associate { it.stockCode to it.displayName }
-        val sizes = arrayOf("QQ", "PP", "NN", "DD")
+        val names = products.associate { it.stockCode to productSizes.title(it) }
         val zeroFills = changes.count { c -> c.before == null && BaselineMath.open(c.after).all { it == 0 } }
         val lines = changes.filterNot { c -> c.before == null && BaselineMath.open(c.after).all { it == 0 } }.map { c ->
             val after = c.after
@@ -1207,7 +1213,7 @@ class OpeningStockFragment : Fragment() {
             val obB = BaselineMath.open(after); val cbB = BaselineMath.close(after); val sB = BaselineMath.sale(after)
             val parts = (0..3).filter { obA[it] != obB[it] }.map { i ->
                 val rest = if (c.cbKept) "CB kept · Sale ${sA[i]}→${sB[i]}" else "CB ${cbA[i]}→${cbB[i]}"
-                "  ${sizes[i]}: OB ${obA[i]}→${obB[i]} · $rest"
+                "  ${productSizes.labelFor(after.productCode, SizeNames.CODES[i])}: OB ${obA[i]}→${obB[i]} · $rest"
             }
             (names[after.productCode] ?: after.productCode) + "\n" + parts.joinToString("\n")
         }
@@ -1469,7 +1475,8 @@ private class OpeningStockAdapter(
     products:                List<Product>,
     private val quantities:  MutableMap<Long, IntArray>,
     private val onChanged:   () -> Unit,
-    private val onNextFromLast: (position: Int) -> Unit = {}
+    private val onNextFromLast: (position: Int) -> Unit = {},
+    private val sizes: () -> ProductSizes
 ) : RecyclerView.Adapter<OpeningStockAdapter.VH>() {
 
     private var products: List<Product> = products
@@ -1602,14 +1609,14 @@ private class OpeningStockAdapter(
             else android.graphics.Color.parseColor("#F5F7FF")
         )
 
-        holder.tvName.text = product.displayName
+        holder.tvName.text = sizes().withSizes(product)
         holder.tvCodePrices.text = buildString {
             append(product.stockCode)
             append("  |  ")
-            if (product.qqSalePrice > 0) append("QQ:₹${product.qqSalePrice.toInt()} ")
-            if (product.ppSalePrice > 0) append("PP:₹${product.ppSalePrice.toInt()} ")
-            if (product.nnSalePrice > 0) append("NN:₹${product.nnSalePrice.toInt()} ")
-            if (product.ddSalePrice > 0) append("DD:₹${product.ddSalePrice.toInt()}")
+            if (product.qqSalePrice > 0) append("${sizes().label(product, "QQ")}:₹${product.qqSalePrice.toInt()} ")
+            if (product.ppSalePrice > 0) append("${sizes().label(product, "PP")}:₹${product.ppSalePrice.toInt()} ")
+            if (product.nnSalePrice > 0) append("${sizes().label(product, "NN")}:₹${product.nnSalePrice.toInt()} ")
+            if (product.ddSalePrice > 0) append("${sizes().label(product, "DD")}:₹${product.ddSalePrice.toInt()}")
         }
 
         // Apply read-only / editable state

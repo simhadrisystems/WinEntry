@@ -183,7 +183,98 @@
 
             </LinearLayout>
 
-            <!-- horizontal divider: headers → OB -->
+            <!-- horizontal divider: headers → Rate -->
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="@color/app_divider" />
+
+            <!-- Rate row — sale price per unit, read-only -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="22dp"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:paddingStart="8dp"
+                android:paddingEnd="4dp"
+                android:background="@color/daily_rate_row">
+
+                <TextView
+                    android:layout_width="34dp"
+                    android:layout_height="match_parent"
+                    android:text="Rate"
+                    android:textSize="12sp"
+                    android:textColor="@color/daily_rate_text"
+                    android:gravity="center_vertical"
+                    android:includeFontPadding="false" />
+
+                <View
+                    android:layout_width="1dp"
+                    android:layout_height="match_parent"
+                    android:background="@color/app_divider" />
+
+                <TextView
+                    android:id="@+id/textRateQQ"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:textSize="12sp"
+                    android:textColor="@color/daily_rate_text"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:maxLines="1" />
+
+                <View
+                    android:layout_width="1dp"
+                    android:layout_height="match_parent"
+                    android:background="@color/app_divider" />
+
+                <TextView
+                    android:id="@+id/textRatePP"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:textSize="12sp"
+                    android:textColor="@color/daily_rate_text"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:maxLines="1" />
+
+                <View
+                    android:layout_width="1dp"
+                    android:layout_height="match_parent"
+                    android:background="@color/app_divider" />
+
+                <TextView
+                    android:id="@+id/textRateNN"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1.1"
+                    android:textSize="12sp"
+                    android:textColor="@color/daily_rate_text"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:maxLines="1" />
+
+                <View
+                    android:layout_width="1dp"
+                    android:layout_height="match_parent"
+                    android:background="@color/app_divider" />
+
+                <TextView
+                    android:id="@+id/textRateDD"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:textSize="12sp"
+                    android:textColor="@color/daily_rate_text"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:maxLines="1" />
+
+            </LinearLayout>
+
+            <!-- horizontal divider: Rate → OB -->
             <View
                 android:layout_width="match_parent"
                 android:layout_height="1dp"

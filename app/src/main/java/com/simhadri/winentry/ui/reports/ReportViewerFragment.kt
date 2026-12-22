@@ -35,6 +35,7 @@ class ReportViewerFragment : Fragment() {
         const val ARG_DATE                = "date"
         const val ARG_TITLE               = "title"
         const val ARG_DATE_TO             = "dateTo"
+        const val ARG_SHOW_RATES          = "showRates"
         const val ARG_INCLUDE_ZERO        = "includeZero"
         const val TYPE_DAILY_SHEET          = "DAILY_SHEET"
         const val TYPE_CLOSING_BALANCES     = "CLOSING_BALANCES"

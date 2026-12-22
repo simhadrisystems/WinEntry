@@ -1,5 +1,7 @@
 package com.simhadri.winentry.ui.dailystock
 
+import com.simhadri.winentry.utils.SizeNames
+import com.simhadri.winentry.utils.ProductSizes
 import android.app.DatePickerDialog
 import android.content.Context
 import android.content.Intent
@@ -122,6 +124,8 @@ class DailyStockFragment : Fragment() {
         (activity as? AppCompatActivity)?.supportActionBar?.hide()
         setupToolbarMenu()
         setupRecyclerView()
+        adapter.sizes = ProductSizes(SizeNames.load(requireContext()))
+        viewLifecycleOwner.lifecycleScope.launch { adapter.sizes = ProductSizes.load(requireContext()) }
         setupEntryModeSelector()
         setupDateButton()
         setupDateNavArrows()     // ← NEW: ‹ › arrows beside date button
@@ -387,7 +391,7 @@ class DailyStockFragment : Fragment() {
     private fun launchClosingDialog(entry: DailyEntry) {
         val liveEntry = viewModel.entriesCache[entry.product.id] ?: entry
         val date = viewModel.selectedDate.value ?: return
-        ClosingEntryDialog.newInstance(liveEntry, date)
+        ClosingEntryDialog.newInstance(liveEntry, date, adapter.sizes)
             .show(childFragmentManager, ClosingEntryDialog.TAG)
     }
 

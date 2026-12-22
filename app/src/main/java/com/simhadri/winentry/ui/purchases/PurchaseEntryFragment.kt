@@ -1,5 +1,7 @@
 package com.simhadri.winentry.ui.purchases
 
+import com.simhadri.winentry.utils.ProductSizes
+import com.simhadri.winentry.utils.SizeNames
 import android.app.DatePickerDialog
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -64,8 +66,19 @@ class PurchaseEntryFragment : Fragment() {
         return binding.root
     }
 
+    private var productSizes = ProductSizes(SizeNames())
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        val sizeLabels = SizeNames.labelViews(view)
+        fun showSizeLabels(product: Product?) =
+            sizeLabels.forEach { (code, label) -> SizeNames.setLabel(label, productSizes.label(product, code)) }
+        productSizes = ProductSizes(SizeNames.load(requireContext()))
+        viewModel.selectedProduct.observe(viewLifecycleOwner) { showSizeLabels(it) }
+        viewLifecycleOwner.lifecycleScope.launch {
+            productSizes = ProductSizes.load(requireContext())
+            showSizeLabels(viewModel.selectedProduct.value)
+        }
 
         // Setup UI components first
         setupToolbar()
@@ -673,7 +686,7 @@ class PurchaseEntryFragment : Fragment() {
             val remainingLoose = loose % unitsPerBox
             Toast.makeText(
                 requireContext(),
-                "QQ: $loose loose = $additionalBoxes box(es) + $remainingLoose loose",
+                "${productSizes.label(viewModel.selectedProduct.value, "QQ")}: $loose loose = $additionalBoxes box(es) + $remainingLoose loose",
                 Toast.LENGTH_LONG
             ).show()
             return
@@ -701,7 +714,7 @@ class PurchaseEntryFragment : Fragment() {
             val remainingLoose = loose % unitsPerBox
             Toast.makeText(
                 requireContext(),
-                "PP: $loose loose = $additionalBoxes box(es) + $remainingLoose loose",
+                "${productSizes.label(viewModel.selectedProduct.value, "PP")}: $loose loose = $additionalBoxes box(es) + $remainingLoose loose",
                 Toast.LENGTH_LONG
             ).show()
             return
@@ -729,7 +742,7 @@ class PurchaseEntryFragment : Fragment() {
             val remainingLoose = loose % unitsPerBox
             Toast.makeText(
                 requireContext(),
-                "NN: $loose loose = $additionalBoxes box(es) + $remainingLoose loose",
+                "${productSizes.label(viewModel.selectedProduct.value, "NN")}: $loose loose = $additionalBoxes box(es) + $remainingLoose loose",
                 Toast.LENGTH_LONG
             ).show()
             return
@@ -757,7 +770,7 @@ class PurchaseEntryFragment : Fragment() {
             val remainingLoose = loose % unitsPerBox
             Toast.makeText(
                 requireContext(),
-                "DD: $loose loose = $additionalBoxes box(es) + $remainingLoose loose",
+                "${productSizes.label(viewModel.selectedProduct.value, "DD")}: $loose loose = $additionalBoxes box(es) + $remainingLoose loose",
                 Toast.LENGTH_LONG
             ).show()
             return

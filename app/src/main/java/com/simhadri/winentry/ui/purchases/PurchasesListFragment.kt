@@ -1,5 +1,6 @@
 package com.simhadri.winentry.ui.purchases
 
+import com.simhadri.winentry.utils.ProductSizes
 import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -215,6 +216,10 @@ class PurchasesListFragment : Fragment() {
 
 // Replaced old with new code
     private fun setupRecyclerView() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            val sizes = ProductSizes.load(requireContext())
+            adapter.sizes = sizes
+        }
         adapter = GroupedPurchasesAdapter(
             onItemClick = { purchase ->
                 if (!isMultiSelectMode) {

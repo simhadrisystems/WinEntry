@@ -686,6 +686,15 @@
 
             <!-- ── DELETE BUTTON (edit mode only — shown by ProductFormDialog) ── -->
             <com.google.android.material.button.MaterialButton
+                android:id="@+id/buttonAddLitre"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:text="Add 1000 / 500 / 250 ml"
+                android:visibility="gone" />
+
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/buttonDelete"
                 style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="match_parent"

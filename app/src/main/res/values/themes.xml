@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Main App Theme -->
-    <style name="Theme.SimpleInventory" parent="Theme.Material3.DayNight.NoActionBar">
+    <style name="Theme.SimpleInventory" parent="Base.Theme.SimpleInventory.Bars">
         <item name="colorPrimary">@color/app_toolbar</item>
         <item name="colorPrimaryVariant">@color/app_toolbar_dark</item>
         <item name="colorOnPrimary">@color/white</item>

@@ -1,5 +1,7 @@
 package com.simhadri.winentry.ui.quicksale
 
+import com.simhadri.winentry.utils.ProductSizes
+import com.simhadri.winentry.utils.SizeNames
 import android.app.DatePickerDialog
 import android.content.Context
 import android.content.Intent
@@ -211,6 +213,8 @@ class QuickSaleCheckFragment : Fragment() {
             onClosingChanged = { id, size, value -> viewModel.updateClosing(id, size, value) },
             onDirectSaleChanged = { id, size, value -> viewModel.updateDirectSale(id, size, value) }
         )
+        adapter.sizes = ProductSizes(SizeNames.load(requireContext()))
+        viewLifecycleOwner.lifecycleScope.launch { adapter.sizes = ProductSizes.load(requireContext()) }
         footerAdapter = QuickSaleFooterAdapter(layoutInflater)
         concatAdapter = ConcatAdapter(adapter)
 
@@ -724,7 +728,7 @@ class QuickSaleCheckFragment : Fragment() {
             totSale += saleAmt
             """<tr>
                 <td class="n">$rowSerial</td>
-                <td>${row.product.displayName.take(18)}</td>
+                <td>${android.text.TextUtils.htmlEncode(adapter.sizes.withSizes(row.product, 18))}</td>
                 <td class="n">${qty(row.opening.qq)}</td><td class="n">${qty(row.opening.pp)}</td>
                 <td class="n">${qty(row.opening.nn)}</td><td class="n">${qty(row.opening.dd)}</td>
                 <td class="n">${qty(row.purchase.qq)}</td><td class="n">${qty(row.purchase.pp)}</td>
@@ -803,10 +807,10 @@ class QuickSaleCheckFragment : Fragment() {
       <th rowspan="2" style="vertical-align:middle">Sale Amt</th>
     </tr>
     <tr>
-      <th>QQ</th><th>PP</th><th>NN</th><th>DD</th>
-      <th>QQ</th><th>PP</th><th>NN</th><th>DD</th>
-      <th>QQ</th><th>PP</th><th>NN</th><th>DD</th>
-      <th>QQ</th><th>PP</th><th>NN</th><th>DD</th>
+      ${SizeNames.load(requireContext()).htmlHeaders()}
+      ${SizeNames.load(requireContext()).htmlHeaders()}
+      ${SizeNames.load(requireContext()).htmlHeaders()}
+      ${SizeNames.load(requireContext()).htmlHeaders()}
     </tr>
   </thead>
   <tbody>
@@ -867,7 +871,7 @@ $reconHtml
             totValuePurchase += valuePurchase
             """<tr>
                 <td class="n">$rowSerial</td>
-                <td>${row.product.displayName.take(28)}</td>
+                <td>${android.text.TextUtils.htmlEncode(adapter.sizes.withSizes(row.product, 28))}</td>
                 <td class="n">${qty(row.closing.qq)}</td><td class="n">${qty(row.closing.pp)}</td>
                 <td class="n">${qty(row.closing.nn)}</td><td class="n">${qty(row.closing.dd)}</td>
                 <td class="n">${if (row.closing.qq > 0) rate(row.product.qqPurchasePrice) else ""}</td><td class="n">${if (row.closing.pp > 0) rate(row.product.ppPurchasePrice) else ""}</td>
@@ -927,9 +931,9 @@ $reconHtml
       <th rowspan="2" style="vertical-align:middle">Closing Value<br>(Sale Price)</th>
     </tr>
     <tr>
-      <th>QQ</th><th>PP</th><th>NN</th><th>DD</th>
-      <th>QQ</th><th>PP</th><th>NN</th><th>DD</th>
-      <th>QQ</th><th>PP</th><th>NN</th><th>DD</th>
+      ${SizeNames.load(requireContext()).htmlHeaders()}
+      ${SizeNames.load(requireContext()).htmlHeaders()}
+      ${SizeNames.load(requireContext()).htmlHeaders()}
     </tr>
   </thead>
   <tbody>

@@ -417,6 +417,46 @@ object AppStrings {
         en = "Sale qty · Sale price · Buy price · Margin % for a period",
         te = "కాల వ్యవధిలో అమ్మకాలు · అమ్మకపు ధర · కొనుగోలు ధర · లాభం శాతం"
     )
+    val settingsSizeNamesTitle = L(
+        en = "Bottle Size Names",
+        te = "బాటిల్ సైజు పేర్లు"
+    )
+    val settingsSizeNamesDesc = L(
+        en = "Shown as",
+        te = "ఇలా కనిపిస్తాయి"
+    )
+    val sizeNamesPresets = L(
+        en = "Tap a set to use it:",
+        te = "ఒక సెట్‌ను ఎంచుకోండి:"
+    )
+    val sizeNamesOwn = L(
+        en = "Or type your own names:",
+        te = "లేదా మీ సొంత పేర్లు టైప్ చేయండి:"
+    )
+    val sizeNamesNote = L(
+        en = "Used on screens, reports and printouts on this phone. Excel files keep QQ, PP, NN and DD.",
+        te = "ఈ ఫోన్‌లోని స్క్రీన్‌లు, రిపోర్టులు, ప్రింట్‌లలో కనిపిస్తాయి. Excel ఫైళ్లలో QQ, PP, NN, DD అలాగే ఉంటాయి."
+    )
+    val sizeNamesDuplicate = L(
+        en = "Each size needs a different name.",
+        te = "ప్రతి సైజుకు వేరే పేరు ఉండాలి."
+    )
+    val addLitreSizes = L(
+        en = "Add 1000 / 500 / 250 ml",
+        te = "1000 / 500 / 250 ml చేర్చు"
+    )
+    val addLitreNote = L(
+        en = "Leave a size blank if this brand does not sell it.",
+        te = "ఈ బ్రాండ్‌లో లేని సైజును ఖాళీగా వదిలేయండి."
+    )
+    val addLitreNeedsPrice = L(
+        en = "Enter the sale price of at least one size.",
+        te = "కనీసం ఒక సైజు అమ్మకం ధర ఇవ్వండి."
+    )
+    val reportsShowRates = L(
+        en = "Show sale rates",
+        te = "అమ్మకం ధరలు చూపించు"
+    )
     val reportsIncludeZero = L(
         en = "Include products with zero activity",
         te = "అమ్మకాలు లేని సరకులను కూడా చేర్చు"

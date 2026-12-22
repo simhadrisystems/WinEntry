@@ -1,5 +1,7 @@
 package com.simhadri.winentry.ui.dailystock
 
+import com.simhadri.winentry.utils.ProductSizes
+import com.simhadri.winentry.utils.SizeNames
 import android.app.Dialog
 import android.os.Bundle
 import android.text.Editable
@@ -57,12 +59,14 @@ class ClosingEntryDialog : DialogFragment() {
         const val KEY_NN           = "nn"
         const val KEY_DD           = "dd"
 
-        fun newInstance(entry: DailyEntry, date: String): ClosingEntryDialog {
+        fun newInstance(entry: DailyEntry, date: String, sizes: ProductSizes): ClosingEntryDialog {
             val p = entry.product
             return ClosingEntryDialog().apply {
                 arguments = bundleOf(
                     "productId"   to p.id,
-                    "productName" to p.displayName,
+                    "productName" to sizes.title(p),
+                    "sizeLabels"  to sizes.labels(p).toTypedArray(),
+                    "unusedSizes" to SizeNames.CODES.filterNot { sizes.isUsed(p, it) }.toTypedArray(),
                     "brandCode"   to p.brandCode,
                     "date"        to date,
                     "isBaseline"  to entry.isBaseline,
@@ -113,6 +117,8 @@ class ClosingEntryDialog : DialogFragment() {
         val root = inflater.inflate(R.layout.dialog_closing_entry, null)
 
         val args = requireArguments()
+        val labels = SizeNames.CODES.zip(args.getStringArray("sizeLabels").orEmpty()).toMap()
+        SizeNames.labelViews(root).forEach { (code, view) -> SizeNames.setLabel(view, labels[code] ?: code) }
 
         // Header
         root.findViewById<TextView>(R.id.textProductName).text =
@@ -144,6 +150,14 @@ class ClosingEntryDialog : DialogFragment() {
         bindSizeRow(root, "PP", sizes[1])
         bindSizeRow(root, "NN", sizes[2])
         bindSizeRow(root, "DD", sizes[3])
+
+        // A slot this product has no bottle for is left out unless it holds stock
+        val unused = args.getStringArray("unusedSizes").orEmpty()
+        sizes.filter { it.label in unused && !it.hasStock && it.currentTotal == 0 }.forEach {
+            root.findViewById<View>(when (it.label) {
+                "QQ" -> R.id.rowQQ; "PP" -> R.id.rowPP; "NN" -> R.id.rowNN; else -> R.id.rowDD
+            }).visibility = View.GONE
+        }
 
         // Clear Entry — confirm then fire clear result
         root.findViewById<MaterialButton>(R.id.btnClearEntry).setOnClickListener {
@@ -179,7 +193,7 @@ class ClosingEntryDialog : DialogFragment() {
             }
             if (errors.isNotEmpty()) {
                 val msg = errors.joinToString("\n") { row ->
-                    "${row.label}: ${totals[row.label]} > max ${row.maxTotal}"
+                    "${labels[row.label]}: ${totals[row.label]} > max ${row.maxTotal}"
                 }
                 MaterialAlertDialogBuilder(requireContext())
                     .setTitle("Closing Balance Exceeds Stock")

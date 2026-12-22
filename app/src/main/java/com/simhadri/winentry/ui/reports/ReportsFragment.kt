@@ -82,11 +82,17 @@ class ReportsFragment : Fragment() {
                 updateDateButton(binding.btnDailySheetDate, picked)
             }
         }
+        val reportPrefs = requireContext().getSharedPreferences("inventory_prefs", android.content.Context.MODE_PRIVATE)
+        binding.checkShowRates.isChecked = reportPrefs.getBoolean("daily_sheet_show_rates", false)
+        binding.checkShowRates.setOnCheckedChangeListener { _, on ->
+            reportPrefs.edit().putBoolean("daily_sheet_show_rates", on).apply()
+        }
         binding.btnDailySheetView.setOnClickListener {
             navigateToViewer(
                 reportType = ReportViewerFragment.TYPE_DAILY_SHEET,
                 date       = dailySheetDate,
-                title      = "Daily Stock Sheet  ·  ${displayFmt.format(sdf.parse(dailySheetDate)!!)}"
+                title      = "Daily Stock Sheet  ·  ${displayFmt.format(sdf.parse(dailySheetDate)!!)}",
+                showRates  = binding.checkShowRates.isChecked
             )
         }
 
@@ -322,6 +328,7 @@ class ReportsFragment : Fragment() {
         binding.btnSalesMarginView.text             = viewLabel
         binding.btnSaleSummaryView.text             = viewLabel
         binding.btnMonthlySaleView.text             = AppStrings.reportsBrowseMonthsButton.get(lang)
+        binding.checkShowRates.text                 = AppStrings.reportsShowRates.get(lang)
         binding.checkIncludeZero.text               = AppStrings.reportsIncludeZero.get(lang)
         binding.tvReportsBusinessInfoNote.text      = AppStrings.reportsBusinessInfoNote.get(lang)
 
@@ -339,12 +346,14 @@ class ReportsFragment : Fragment() {
             v.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, descSp)
     }
 
-    private fun navigateToViewer(reportType: String, date: String, title: String, includeZero: Boolean = false) {
+    private fun navigateToViewer(reportType: String, date: String, title: String,
+                                 includeZero: Boolean = false, showRates: Boolean = false) {
         val bundle = Bundle().apply {
             putString(ReportViewerFragment.ARG_REPORT_TYPE, reportType)
             putString(ReportViewerFragment.ARG_DATE, date)
             putString(ReportViewerFragment.ARG_TITLE, title)
             putBoolean(ReportViewerFragment.ARG_INCLUDE_ZERO, includeZero)
+            putBoolean(ReportViewerFragment.ARG_SHOW_RATES, showRates)
         }
         findNavController().navigate(R.id.reportViewerFragment, bundle)
     }

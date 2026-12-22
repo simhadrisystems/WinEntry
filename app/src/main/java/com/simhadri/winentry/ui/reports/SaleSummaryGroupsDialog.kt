@@ -1,5 +1,6 @@
 package com.simhadri.winentry.ui.reports
 
+import com.simhadri.winentry.utils.SizeNames
 import android.content.Context
 import android.text.Editable
 import android.text.TextWatcher
@@ -89,7 +90,7 @@ object SaleSummaryGroupsDialog {
             }
         })
 
-        root.addView(header("Show size break-up (QQ / PP / NN / DD)"))
+        root.addView(header("Show size break-up (${SizeNames.load(context).labels.joinToString(" / ")})"))
         val sizeBoxes = SaleSummaryGroups.REPORT_ORDER.associateWith { slot ->
             CheckBox(context).apply {
                 text = if (slot == Slot.EXTRA) "4th group" else current.label(slot)

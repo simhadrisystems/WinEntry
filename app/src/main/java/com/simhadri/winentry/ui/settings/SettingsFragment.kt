@@ -1,5 +1,6 @@
 package com.simhadri.winentry.ui.settings
 
+import com.simhadri.winentry.utils.SizeNames
 import android.content.Context
 import android.content.res.ColorStateList
 import android.os.Bundle
@@ -93,6 +94,10 @@ class SettingsFragment : Fragment() {
 
         binding.cardBusinessInfo.setOnClickListener {
             findNavController().navigate(R.id.action_settings_to_businessInfo)
+        }
+
+        binding.cardSizeNames.setOnClickListener {
+            SizeNames.showEditor(requireContext()) { if (_binding != null) applyLanguage() }
         }
 
         // Sync Settings — only meaningful once Drive Backup is active
@@ -643,6 +648,9 @@ class SettingsFragment : Fragment() {
         binding.textLanguageDesc.text          = AppStrings.settingsLanguageDesc.get(lang)
         binding.textBusinessInfoTitle.text     = AppStrings.settingsBusinessInfoTitle.get(lang)
         binding.textBusinessInfoDesc.text      = AppStrings.settingsBusinessInfoDesc.get(lang)
+        binding.textSizeNamesTitle.text        = AppStrings.settingsSizeNamesTitle.get(lang)
+        binding.textSizeNamesDesc.text         = AppStrings.settingsSizeNamesDesc.get(lang) + ": " +
+            SizeNames.load(requireContext()).labels.joinToString(" / ")
         binding.textSyncSettingsTitle.text     = AppStrings.settingsSyncTitle.get(lang)
         binding.textSyncSettingsDesc.text      = AppStrings.settingsSyncDesc.get(lang)
         binding.textHelpSupportTitle.text      = AppStrings.settingsHelpSupportTitle.get(lang)

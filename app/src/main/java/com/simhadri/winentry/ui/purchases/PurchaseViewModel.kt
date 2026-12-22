@@ -1,5 +1,6 @@
 package com.simhadri.winentry.ui.purchases
 
+import com.simhadri.winentry.utils.ProductSizes
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LiveData
@@ -258,19 +259,19 @@ class PurchaseViewModel(application: Application) : AndroidViewModel(application
 
                 // VALIDATION: Check loose units are less than units per box
                 if (calc.qqLoose >= calc.qqUnitsPerBox && calc.qqUnitsPerBox > 0 && calc.qqLoose > 0) {
-                    _saveStatus.value = SaveStatus.Error("QQ loose (${calc.qqLoose}) must be less than units/box (${calc.qqUnitsPerBox})")
+                    _saveStatus.value = SaveStatus.Error("${ProductSizes.load(getApplication()).label(_selectedProduct.value, "QQ")} loose (${calc.qqLoose}) must be less than units/box (${calc.qqUnitsPerBox})")
                     return@launch
                 }
                 if (calc.ppLoose >= calc.ppUnitsPerBox && calc.ppUnitsPerBox > 0 && calc.ppLoose > 0) {
-                    _saveStatus.value = SaveStatus.Error("PP loose (${calc.ppLoose}) must be less than units/box (${calc.ppUnitsPerBox})")
+                    _saveStatus.value = SaveStatus.Error("${ProductSizes.load(getApplication()).label(_selectedProduct.value, "PP")} loose (${calc.ppLoose}) must be less than units/box (${calc.ppUnitsPerBox})")
                     return@launch
                 }
                 if (calc.nnLoose >= calc.nnUnitsPerBox && calc.nnUnitsPerBox > 0 && calc.nnLoose > 0) {
-                    _saveStatus.value = SaveStatus.Error("NN loose (${calc.nnLoose}) must be less than units/box (${calc.nnUnitsPerBox})")
+                    _saveStatus.value = SaveStatus.Error("${ProductSizes.load(getApplication()).label(_selectedProduct.value, "NN")} loose (${calc.nnLoose}) must be less than units/box (${calc.nnUnitsPerBox})")
                     return@launch
                 }
                 if (calc.ddLoose >= calc.ddUnitsPerBox && calc.ddUnitsPerBox > 0 && calc.ddLoose > 0) {
-                    _saveStatus.value = SaveStatus.Error("DD loose (${calc.ddLoose}) must be less than units/box (${calc.ddUnitsPerBox})")
+                    _saveStatus.value = SaveStatus.Error("${ProductSizes.load(getApplication()).label(_selectedProduct.value, "DD")} loose (${calc.ddLoose}) must be less than units/box (${calc.ddUnitsPerBox})")
                     return@launch
                 }
 
@@ -515,19 +516,19 @@ class PurchaseViewModel(application: Application) : AndroidViewModel(application
                 
                 // VALIDATION: Check loose units are less than units per box
                 if (calc.qqLoose >= calc.qqUnitsPerBox && calc.qqUnitsPerBox > 0 && calc.qqLoose > 0) {
-                    _saveStatus.value = SaveStatus.Error("QQ loose (${calc.qqLoose}) must be less than units/box (${calc.qqUnitsPerBox})")
+                    _saveStatus.value = SaveStatus.Error("${ProductSizes.load(getApplication()).label(_selectedProduct.value, "QQ")} loose (${calc.qqLoose}) must be less than units/box (${calc.qqUnitsPerBox})")
                     return@launch
                 }
                 if (calc.ppLoose >= calc.ppUnitsPerBox && calc.ppUnitsPerBox > 0 && calc.ppLoose > 0) {
-                    _saveStatus.value = SaveStatus.Error("PP loose (${calc.ppLoose}) must be less than units/box (${calc.ppUnitsPerBox})")
+                    _saveStatus.value = SaveStatus.Error("${ProductSizes.load(getApplication()).label(_selectedProduct.value, "PP")} loose (${calc.ppLoose}) must be less than units/box (${calc.ppUnitsPerBox})")
                     return@launch
                 }
                 if (calc.nnLoose >= calc.nnUnitsPerBox && calc.nnUnitsPerBox > 0 && calc.nnLoose > 0) {
-                    _saveStatus.value = SaveStatus.Error("NN loose (${calc.nnLoose}) must be less than units/box (${calc.nnUnitsPerBox})")
+                    _saveStatus.value = SaveStatus.Error("${ProductSizes.load(getApplication()).label(_selectedProduct.value, "NN")} loose (${calc.nnLoose}) must be less than units/box (${calc.nnUnitsPerBox})")
                     return@launch
                 }
                 if (calc.ddLoose >= calc.ddUnitsPerBox && calc.ddUnitsPerBox > 0 && calc.ddLoose > 0) {
-                    _saveStatus.value = SaveStatus.Error("DD loose (${calc.ddLoose}) must be less than units/box (${calc.ddUnitsPerBox})")
+                    _saveStatus.value = SaveStatus.Error("${ProductSizes.load(getApplication()).label(_selectedProduct.value, "DD")} loose (${calc.ddLoose}) must be less than units/box (${calc.ddUnitsPerBox})")
                     return@launch
                 }
 

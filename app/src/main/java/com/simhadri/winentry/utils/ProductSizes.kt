@@ -62,7 +62,8 @@ class ProductSizes(private val names: SizeNames, products: List<Product> = empty
 
     fun label(kind: Kind, code: String, name: String = ""): String = when (kind) {
         Kind.STANDARD -> names.of(code)
-        Kind.LITRE -> when (code) { "QQ" -> "1000"; "PP" -> "500"; "NN" -> "250"; else -> code }
+        // "ml" keeps the headings apart from the Rate and OB numbers below them
+        Kind.LITRE -> when (code) { "QQ" -> "1000ml"; "PP" -> "500ml"; "NN" -> "250ml"; else -> code }
         // Price lists put 330 ml and 500 ml beer in the same slot
         Kind.BEER -> when (code) {
             "QQ" -> "650"
@@ -105,7 +106,7 @@ class ProductSizes(private val names: SizeNames, products: List<Product> = empty
         val kind = kind(p)
         if (kind == Kind.STANDARD) return p.displayName.take(maxName)
         val main = mainProduct(p)
-        val sizes = soldSizes(p)
+        val sizes = soldSizes(p).map { it.removeSuffix("ml") }
         val name = (main ?: p).displayName
         // "BRAND 1000ml" already says it
         if (kind == Kind.LITRE && main == null && sizes == listOf("1000") && name.contains("1000")) return name

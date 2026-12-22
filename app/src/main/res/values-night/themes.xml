@@ -28,6 +28,7 @@
     <style name="ThemeOverlay.App.PopupMenu" parent="ThemeOverlay.AppCompat.Dark"/>
 
     <style name="Theme.SimpleInventory" parent="Base.Theme.SimpleInventory.Bars">
+        <item name="appBarLayoutStyle">@style/Widget.SimpleInventory.AppBarLayout.Default</item>
         <item name="colorPrimary">#60A5FA</item>       <!-- Blue-400: visible on dark surfaces -->
         <item name="colorOnPrimary">@color/white</item>
         <item name="android:windowBackground">@color/app_surface</item>

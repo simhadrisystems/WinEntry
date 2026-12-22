@@ -219,7 +219,7 @@
                     android:layout_height="match_parent"
                     android:layout_weight="1"
                     android:textSize="12sp"
-                    android:textColor="@color/daily_rate_text"
+                    android:textColor="#FF4CAF50"
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1" />
@@ -235,7 +235,7 @@
                     android:layout_height="match_parent"
                     android:layout_weight="1"
                     android:textSize="12sp"
-                    android:textColor="@color/daily_rate_text"
+                    android:textColor="#FF2196F3"
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1" />
@@ -251,7 +251,7 @@
                     android:layout_height="match_parent"
                     android:layout_weight="1.1"
                     android:textSize="12sp"
-                    android:textColor="@color/daily_rate_text"
+                    android:textColor="#FFFF9800"
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1" />
@@ -267,7 +267,7 @@
                     android:layout_height="match_parent"
                     android:layout_weight="1"
                     android:textSize="12sp"
-                    android:textColor="@color/daily_rate_text"
+                    android:textColor="@color/app_color_dd"
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1" />

@@ -62,7 +62,7 @@ class SizeNamesLayoutTest {
                 qqCode = "W1QQ", ppCode = "W1PP", nnCode = "W1NN", ddCode = "W1DD",
                 qqSalePrice = 700.0, ppSalePrice = 330.5, displayName = "A"),
             date = "2026-12-21",
-            opening = ProductSizeQty(qq = 50), purchase = ProductSizeQty(),
+            opening = ProductSizeQty(qq = 50), purchase = ProductSizeQty(pp = 1),
             sale = ProductSizeQty(qq = 2), closing = ProductSizeQty(qq = 48),
             committedAmounts = ProductSizeAmounts(qq = 1300.0))
         val adapter = DailyEntryAdapter(
@@ -75,7 +75,8 @@ class SizeNamesLayoutTest {
         val holder = adapter.onCreateViewHolder(FrameLayout(themed), 0)
         adapter.onBindViewHolder(holder, 0)
         fun text(id: Int) = holder.itemView.findViewById<TextView>(id).text.toString()
-        assertEquals(listOf("650", "330.50", "–", "–"),
+        // No rate for NN and DD: nothing in stock
+        assertEquals(listOf("650", "330.50", "", ""),
             listOf(R.id.textRateQQ, R.id.textRatePP, R.id.textRateNN, R.id.textRateDD).map(::text))
         assertTrue(texts(holder.itemView).any { it.text.toString() == "Quarters" })
     }
@@ -99,7 +100,7 @@ class SizeNamesLayoutTest {
                 holder.itemView.findViewById<TextView>(R.id.textProductName).text.toString() + dd
         }
         assertEquals(listOf("Qts", "Pints", "Nips", "MC NO.1 LUXURY", true), show(0))
-        assertEquals(listOf("1000", "500", "250", "MC NO.1 LUXURY (1000)", false), show(1))
+        assertEquals(listOf("1000ml", "500ml", "250ml", "MC NO.1 LUXURY (1000)", false), show(1))
         assertEquals(listOf("650", "500/330"), show(2).take(2))
         assertEquals(View.INVISIBLE, labels.getValue("NN").visibility)
         assertEquals("stock is never hidden", true, show(3).last())
@@ -126,7 +127,7 @@ class SizeNamesLayoutTest {
             val root = dialog.requireDialog().window!!.decorView
             assertTrue(dialog.requireDialog().isShowing)
             val shown = texts(root).filter { it.isShown }.map { it.text.toString() }
-            assertTrue(shown.toString(), shown.containsAll(listOf("1000", "500", "250", "MC NO.1 LUXURY (1000)")))
+            assertTrue(shown.toString(), shown.containsAll(listOf("1000ml", "500ml", "250ml", "MC NO.1 LUXURY (1000)")))
             assertEquals(View.GONE, root.findViewById<View>(R.id.rowDD).visibility)
             dialog.dismiss(); activity.finish()
         }

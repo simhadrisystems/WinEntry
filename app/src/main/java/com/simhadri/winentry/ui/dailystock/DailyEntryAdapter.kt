@@ -151,7 +151,7 @@ class DailyEntryAdapter(
 
                 // ── Static rows ───────────────────────────────────
                 bindObRowColor(entry)
-                bindRates(entry.saleRates)
+                bindRates(entry)
                 textOpeningQQ.text = if (entry.opening.qq == 0) "–" else entry.opening.qq.toString()
                 textOpeningPP.text = if (entry.opening.pp == 0) "–" else entry.opening.pp.toString()
                 textOpeningNN.text = if (entry.opening.nn == 0) "–" else entry.opening.nn.toString()
@@ -446,16 +446,18 @@ class DailyEntryAdapter(
             }
         }
 
-        private fun bindRates(r: ProductSizeAmounts) {
-            fun show(v: android.widget.TextView, rate: Double) {
+        /** No rate for a size with nothing to sell (OB + PQ below 1). */
+        private fun bindRates(entry: DailyEntry, r: ProductSizeAmounts = entry.saleRates) {
+            fun show(v: android.widget.TextView, rate: Double, stock: Int) {
                 v.text = when {
-                    rate <= 0.0 -> "–"
+                    stock < 1 || rate <= 0.0 -> ""
                     rate % 1.0 == 0.0 -> rate.toLong().toString()
                     else -> String.format(java.util.Locale.US, "%.2f", rate)
                 }
             }
-            show(binding.textRateQQ, r.qq); show(binding.textRatePP, r.pp)
-            show(binding.textRateNN, r.nn); show(binding.textRateDD, r.dd)
+            val ob = entry.opening; val pq = entry.purchase
+            show(binding.textRateQQ, r.qq, ob.qq + pq.qq); show(binding.textRatePP, r.pp, ob.pp + pq.pp)
+            show(binding.textRateNN, r.nn, ob.nn + pq.nn); show(binding.textRateDD, r.dd, ob.dd + pq.dd)
         }
 
         private fun bindObRowColor(entry: DailyEntry) {
@@ -471,7 +473,7 @@ class DailyEntryAdapter(
                 bindSizes(entry)
                 bindObRowColor(entry)
                 // Opening
-                bindRates(entry.saleRates)
+                bindRates(entry)
                 textOpeningQQ.text = if (entry.opening.qq == 0) "–" else entry.opening.qq.toString()
                 textOpeningPP.text = if (entry.opening.pp == 0) "–" else entry.opening.pp.toString()
                 textOpeningNN.text = if (entry.opening.nn == 0) "–" else entry.opening.nn.toString()
@@ -734,7 +736,7 @@ class DailyEntryAdapter(
                             (ddSale * entry.product.ddSalePrice)
             
             binding.textSaleAmount.text = String.format("₹%.2f", totalAmount)
-            bindRates(entry.copy(committedAmounts = null).saleRates)
+            bindRates(entry, entry.copy(committedAmounts = null).saleRates)
         }
     }
 

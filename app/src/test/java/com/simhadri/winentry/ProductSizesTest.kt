@@ -35,7 +35,8 @@ class ProductSizesTest {
     @Test fun labelsPerKind_ownNamesOnlyForNormalProducts() {
         val s = ProductSizes(SizeNames.PRESETS[1], listOf(main, litre))
         assertEquals(listOf("Qts", "Pints", "Nips", "Dips"), s.labels(main))
-        assertEquals(listOf("1000", "500", "250", "DD"), s.labels(litre))
+        assertEquals(listOf("1000ml", "500ml", "250ml", "DD"), s.labels(litre))
+        assertEquals("titles keep the short form", "${main.displayName} (1000)", s.title(litre))
         assertEquals("650", s.label(p("B", "1"), "QQ"))
         assertEquals("500/330", s.label(p("B", "1"), "PP"))
         assertEquals("330", s.label(p("B", "1", "KF 330ML"), "PP"))

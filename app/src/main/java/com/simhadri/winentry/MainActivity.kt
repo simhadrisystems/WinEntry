@@ -40,7 +40,8 @@ class MainActivity : AppCompatActivity() {
         val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
             Configuration.UI_MODE_NIGHT_YES
         WindowCompat.getInsetsController(window, window.decorView).apply {
-            isAppearanceLightStatusBars = !night
+            // Every screen has a dark title bar under the status bar, so its icons are always white.
+            isAppearanceLightStatusBars = false
             isAppearanceLightNavigationBars = !night
         }
         super.onCreate(savedInstanceState)

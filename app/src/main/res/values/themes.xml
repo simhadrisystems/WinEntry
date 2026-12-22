@@ -2,6 +2,7 @@
 <resources>
     <!-- Main App Theme -->
     <style name="Theme.SimpleInventory" parent="Base.Theme.SimpleInventory.Bars">
+        <item name="appBarLayoutStyle">@style/Widget.SimpleInventory.AppBarLayout.Default</item>
         <item name="colorPrimary">@color/app_toolbar</item>
         <item name="colorPrimaryVariant">@color/app_toolbar_dark</item>
         <item name="colorOnPrimary">@color/white</item>
@@ -52,6 +53,16 @@
     <style name="Widget.SimpleInventory.AppBarLayout" parent="Widget.Design.AppBarLayout">
         <item name="android:background">@color/app_toolbar</item>
         <item name="android:elevation">4dp</item>
+        <item name="liftOnScroll">false</item>
+        <item name="liftOnScrollColor">@color/app_toolbar</item>
+    </style>
+
+    <!-- Default for every AppBarLayout. Material 3 lifts the bar to a light colour on scroll,
+         which showed as a light strip behind the status bar above the dark toolbar. -->
+    <style name="Widget.SimpleInventory.AppBarLayout.Default" parent="Widget.Material3.AppBarLayout">
+        <item name="android:background">@color/app_toolbar</item>
+        <item name="liftOnScroll">false</item>
+        <item name="liftOnScrollColor">@color/app_toolbar</item>
     </style>
 
     <!-- ═══════════════════════════════════════════════════════════════════

@@ -19,6 +19,7 @@ import androidx.activity.addCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
@@ -174,11 +175,21 @@ class DailyStockFragment : Fragment() {
     // ── "Tap to edit Closing Balances" hint ───────────────────────
 
     private var hintOffered = false
+    private var confirmingEdit = false
+
+    /** The reminder comes first and the hint after it closes, so neither can suppress the other. */
+    private fun offerHints() {
+        if (hintOffered) return
+        hintOffered = true
+        viewLifecycleOwner.lifecycleScope.launch {
+            if (viewModel.shouldSuggestHiding()) suggestHidingZeroStock { offerCbEntryHint() }
+            else offerCbEntryHint()
+        }
+    }
 
     /** Shown for a few seconds in view mode until the shop has used CB Entry a few times. */
     private fun offerCbEntryHint() {
-        if (hintOffered) return
-        hintOffered = true
+        if (_binding == null || !isAdded) return
         val used = hintPrefs().getInt(PREF_CB_ENTRY_USED, 0)
         if (used >= CB_HINT_UNTIL_USED || UserRole.isViewer(requireContext()) ||
             viewModel.entryMode.value == DailyStockViewModel.EntryMode.BALANCE) return
@@ -188,28 +199,34 @@ class DailyStockFragment : Fragment() {
         hint.visibility = View.VISIBLE
         hint.animate().alpha(1f).setDuration(250).start()
         hint.setOnClickListener { binding.btnModeToggle.performClick() }
+        binding.btnModeToggle.backgroundTintList =
+            ContextCompat.getColorStateList(requireContext(), R.color.cb_entry_highlight)
+        binding.btnModeToggle.setTextColor(ContextCompat.getColor(requireContext(), R.color.cb_entry_hint_text))
         viewLifecycleOwner.lifecycleScope.launch {
             delay(CB_HINT_MS)
             hideCbEntryHint()
         }
     }
 
-    private fun suggestHidingZeroStock() {
-        viewLifecycleOwner.lifecycleScope.launch {
-            if (!viewModel.shouldSuggestHiding()) return@launch
-            val lang = LangPrefs.get(requireContext())
-            AppDialogs.confirm(
-                context     = requireContext(),
-                title       = AppStrings.dailySuggestHideTitle.get(lang),
-                message     = AppStrings.dailySuggestHideMessage.get(lang)
-                    .replace("{n}", viewModel.zeroStockCount.value.toString()),
-                actionLabel = AppStrings.dailySuggestHideYes.get(lang),
-                cancelLabel = AppStrings.dailySuggestHideNo.get(lang)
-            ) { viewModel.hideZeroStock = true }
-        }
+    private fun suggestHidingZeroStock(onClosed: () -> Unit) {
+        val lang = LangPrefs.get(requireContext())
+        AppDialogs.confirm(
+            context     = requireContext(),
+            title       = AppStrings.dailySuggestHideTitle.get(lang),
+            message     = AppStrings.dailySuggestHideMessage.get(lang)
+                .replace("{n}", viewModel.zeroStockCount.value.toString()),
+            actionLabel = AppStrings.dailySuggestHideYes.get(lang),
+            cancelLabel = AppStrings.dailySuggestHideNo.get(lang),
+            onDismiss   = onClosed
+        ) { viewModel.hideZeroStock = true }
     }
 
-    private fun hideCbEntryHint() { _binding?.cbEntryHint?.visibility = View.GONE }
+    private fun hideCbEntryHint() {
+        val b = _binding ?: return
+        if (b.cbEntryHint.visibility != View.VISIBLE) return
+        b.cbEntryHint.visibility = View.GONE
+        updateModeToggleButton(viewModel.entryMode.value ?: DailyStockViewModel.EntryMode.VIEW)
+    }
 
     private fun hintPrefs() = requireContext().getSharedPreferences("inventory_prefs", Context.MODE_PRIVATE)
 
@@ -470,10 +487,22 @@ class DailyStockFragment : Fragment() {
 
     /** Opens the product form over the entry screen; unsaved closings stay as typed. */
     private fun editProduct(productId: Long) {
-        if (UserRole.isViewer(requireContext()) || childFragmentManager.isStateSaved ||
+        if (confirmingEdit || UserRole.isViewer(requireContext()) || childFragmentManager.isStateSaved ||
             childFragmentManager.findFragmentByTag(PRODUCT_FORM_TAG) != null) return
         val product = viewModel.allProducts.value?.find { it.id == productId } ?: return
-        ProductFormDialog.newInstance(product).show(childFragmentManager, PRODUCT_FORM_TAG)
+        val lang = LangPrefs.get(requireContext())
+        confirmingEdit = true
+        AppDialogs.confirm(
+            context     = requireContext(),
+            title       = AppStrings.dailyEditProductTitle.get(lang),
+            message     = AppStrings.dailyEditProductMessage.get(lang).replace("{name}", product.displayName),
+            actionLabel = AppStrings.dailyEditProductYes.get(lang),
+            cancelLabel = AppStrings.dailyEditProductNo.get(lang),
+            onDismiss   = { confirmingEdit = false }
+        ) {
+            if (isAdded && !childFragmentManager.isStateSaved)
+                ProductFormDialog.newInstance(product).show(childFragmentManager, PRODUCT_FORM_TAG)
+        }
     }
 
     /** Launch the boxes+loose dialog for a single product card. */
@@ -562,6 +591,7 @@ class DailyStockFragment : Fragment() {
         // Label shows the ACTION (what tapping will do), not the current state.
         // Green background signals that CB Entry mode is currently active.
         binding.btnModeToggle.apply {
+            setTextColor(android.graphics.Color.WHITE)
             when (mode) {
                 DailyStockViewModel.EntryMode.BALANCE -> {
                     // Currently in CB Entry mode — tap to go back to view
@@ -999,10 +1029,7 @@ class DailyStockFragment : Fragment() {
             concatAdapter.addAdapter(reconciliationFooterAdapter)
             footerAdded = true
         }
-        if (entries.isNotEmpty() && !hintOffered) {
-            offerCbEntryHint()
-            if (binding.cbEntryHint.visibility != View.VISIBLE) suggestHidingZeroStock()
-        }
+        if (entries.isNotEmpty()) offerHints()
         adapter.submitList(entries)
         // Day totals (saved to reconciliation) cover every product, not only those the search shows
         val totals = viewModel.allEntriesForTotals()

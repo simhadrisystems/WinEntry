@@ -616,6 +616,18 @@ object AppStrings {
         hi = "\"{name}\" की पुरानी स्टॉक एंट्री हैं। निष्क्रिय करने पर यह पुरानी रिपोर्ट में नहीं दिखेगा।\n\n" +
             "Daily Stock की सूची छोटी करने के लिए, वहाँ \u22ee \u2192 Hide Products With No Stock चुनें।"
     )
+    val dailyEditProductTitle = L(
+        en = "Edit this product?",
+        te = "ఈ సరకును మార్చాలా?",
+        hi = "यह उत्पाद बदलें?"
+    )
+    val dailyEditProductMessage = L(
+        en = "{name}\n\nChanges to its name or prices are saved in the Product Master and apply across the app.",
+        te = "{name}\n\nపేరు లేదా ధరల మార్పులు Product Master లో సేవ్ అవుతాయి, యాప్ అంతటా వర్తిస్తాయి.",
+        hi = "{name}\n\nनाम या दाम के बदलाव Product Master में सेव होते हैं और पूरे ऐप में लागू होते हैं।"
+    )
+    val dailyEditProductYes = L(en = "Edit", te = "మార్చు", hi = "बदलें")
+    val dailyEditProductNo = L(en = "Cancel", te = "రద్దు", hi = "रद्द करें")
     val dailySuggestHideTitle = L(
         en = "Shorten this list?",
         te = "ఈ జాబితాను తగ్గించాలా?",

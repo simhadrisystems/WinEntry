@@ -79,6 +79,7 @@ object AppDialogs {
         actionLabel: String,
         onCancel: () -> Unit = {},
         cancelLabel: String = "Cancel",
+        onDismiss: () -> Unit = {},
         onConfirm: () -> Unit
     ) {
         MaterialAlertDialogBuilder(context)
@@ -86,6 +87,7 @@ object AppDialogs {
             .setMessage(message)
             .setNegativeButton(cancelLabel) { _, _ -> onCancel() }
             .setPositiveButton(actionLabel) { _, _ -> onConfirm() }
+            .setOnDismissListener { onDismiss() }
             .show()
     }
 

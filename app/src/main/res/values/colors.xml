@@ -135,7 +135,8 @@
 
 
     <!-- Daily Stock: hint bubble is the same in dark mode; the row sits on the screen's fixed light background -->
-    <color name="cb_entry_hint_bg">#FFC107</color>
+    <color name="cb_entry_hint_bg">#A6FFC107</color>
+    <color name="cb_entry_highlight">#FFC107</color>
     <color name="cb_entry_hint_text">#212121</color>
     <color name="daily_zero_stock_text">#0D47A1</color>
 </resources>

@@ -42,7 +42,10 @@ import com.simhadri.winentry.databinding.FragmentDailyStockBinding
 import com.simhadri.winentry.sync.SyncCoordinator
 import com.simhadri.winentry.sync.SyncHelper
 import com.simhadri.winentry.ui.util.ScrollNavigationHelper
+import com.simhadri.winentry.ui.products.ProductFormDialog
 import com.simhadri.winentry.utils.AppDialogs
+import com.simhadri.winentry.utils.AppStrings
+import com.simhadri.winentry.utils.LangPrefs
 import com.simhadri.winentry.ui.auth.UserRole
 import com.simhadri.winentry.utils.DailyStockExcelHelper
 import com.simhadri.winentry.utils.DailyStockImportHelper
@@ -56,6 +59,10 @@ import java.io.FileOutputStream
 import java.text.SimpleDateFormat
 import java.util.*
 
+private const val PRODUCT_FORM_TAG = "ProductFormDialog"
+private const val PREF_CB_ENTRY_USED = "cb_entry_used"
+private const val CB_HINT_UNTIL_USED = 3
+private const val CB_HINT_MS = 6_000L
 private const val BASELINE_CLEAR_NOTE = "This is a baseline date: closing entries will be cleared; the opening stock is kept."
 
 class DailyStockFragment : Fragment() {
@@ -67,6 +74,7 @@ class DailyStockFragment : Fragment() {
     private val dataViewModel: DailyStockDataViewModel by viewModels()
     private lateinit var adapter: DailyEntryAdapter
     private lateinit var reconciliationFooterAdapter: StaticFooterAdapter
+    private lateinit var zeroStockAdapter: ZeroStockRowAdapter
     private var currentTotalSale: Double = 0.0
     private var currentPriceTotalSale: Double = 0.0
     // Direct reference to footer views — set in wireFooter, used to push
@@ -125,7 +133,9 @@ class DailyStockFragment : Fragment() {
         setupToolbarMenu()
         setupRecyclerView()
         adapter.sizes = ProductSizes(SizeNames.load(requireContext()))
-        viewLifecycleOwner.lifecycleScope.launch { adapter.sizes = ProductSizes.load(requireContext()) }
+        // A search does not survive leaving the screen: the bar comes back closed, so a kept
+        // query would hide products with no visible reason
+        binding.searchInput.isSaveEnabled = false
         setupEntryModeSelector()
         setupDateButton()
         setupDateNavArrows()     // ← NEW: ‹ › arrows beside date button
@@ -142,9 +152,66 @@ class DailyStockFragment : Fragment() {
 
     override fun onDestroyView() {
         (activity as? AppCompatActivity)?.supportActionBar?.show()
+        viewModel.setSearchQuery("")
+        // The fragment is reused when the user comes back from Product Display Order; its new
+        // view needs its own footer and hint
+        footerAdded = false
+        hintOffered = false
         _binding = null
         super.onDestroyView()
     }
+
+    override fun onStop() {
+        if (reconciliationViewModel.saveIfChanged() && !requireActivity().isChangingConfigurations)
+            showReconciliationAutoSaved()
+        super.onStop()
+    }
+
+    private fun showReconciliationAutoSaved() =
+        Toast.makeText(requireContext().applicationContext,
+            AppStrings.dailyReconAutoSaved.get(LangPrefs.get(requireContext())), Toast.LENGTH_SHORT).show()
+
+    // ── "Tap to edit Closing Balances" hint ───────────────────────
+
+    private var hintOffered = false
+
+    /** Shown for a few seconds in view mode until the shop has used CB Entry a few times. */
+    private fun offerCbEntryHint() {
+        if (hintOffered) return
+        hintOffered = true
+        val used = hintPrefs().getInt(PREF_CB_ENTRY_USED, 0)
+        if (used >= CB_HINT_UNTIL_USED || UserRole.isViewer(requireContext()) ||
+            viewModel.entryMode.value == DailyStockViewModel.EntryMode.BALANCE) return
+        val hint = binding.cbEntryHint
+        binding.textCbEntryHint.text = AppStrings.dailyCbEntryHint.get(LangPrefs.get(requireContext()))
+        hint.alpha = 0f
+        hint.visibility = View.VISIBLE
+        hint.animate().alpha(1f).setDuration(250).start()
+        hint.setOnClickListener { binding.btnModeToggle.performClick() }
+        viewLifecycleOwner.lifecycleScope.launch {
+            delay(CB_HINT_MS)
+            hideCbEntryHint()
+        }
+    }
+
+    private fun suggestHidingZeroStock() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            if (!viewModel.shouldSuggestHiding()) return@launch
+            val lang = LangPrefs.get(requireContext())
+            AppDialogs.confirm(
+                context     = requireContext(),
+                title       = AppStrings.dailySuggestHideTitle.get(lang),
+                message     = AppStrings.dailySuggestHideMessage.get(lang)
+                    .replace("{n}", viewModel.zeroStockCount.value.toString()),
+                actionLabel = AppStrings.dailySuggestHideYes.get(lang),
+                cancelLabel = AppStrings.dailySuggestHideNo.get(lang)
+            ) { viewModel.hideZeroStock = true }
+        }
+    }
+
+    private fun hideCbEntryHint() { _binding?.cbEntryHint?.visibility = View.GONE }
+
+    private fun hintPrefs() = requireContext().getSharedPreferences("inventory_prefs", Context.MODE_PRIVATE)
 
     /**
      * Format a sale total as a SpannableString.
@@ -195,10 +262,20 @@ class DailyStockFragment : Fragment() {
         binding.menuButton.setOnClickListener { anchor ->
             val popup = androidx.appcompat.widget.PopupMenu(requireContext(), anchor)
             popup.menuInflater.inflate(R.menu.menu_daily_stock, popup.menu)
+            popup.menu.findItem(R.id.action_hide_zero_stock).isChecked = viewModel.hideZeroStock
             val RESTORE_FROM_CLOUD_ID  = 0x7fff0002
             popup.menu.add(0, RESTORE_FROM_CLOUD_ID, 0, "☁️ Restore Daily Stock from Cloud")
             popup.setOnMenuItemClickListener { item ->
                 when (item.itemId) {
+                    // Neither touches the entries, so unsaved edits stay and need no prompt
+                    R.id.action_product_order -> {
+                        findNavController().navigate(R.id.action_dailyStock_to_productOrder)
+                        true
+                    }
+                    R.id.action_hide_zero_stock -> {
+                        viewModel.hideZeroStock = !viewModel.hideZeroStock
+                        true
+                    }
                     RESTORE_FROM_CLOUD_ID -> {
                         SyncHelper.downloadDailyStockFromCloud(
                             context    = requireContext(),
@@ -363,8 +440,12 @@ class DailyStockFragment : Fragment() {
             onSaveProduct     = { productId -> viewModel.saveProductEntry(productId) },
             onDiscardProduct  = { productId -> confirmDiscardProduct(productId) },
             isProductDirty    = { productId -> viewModel.isProductDirty(productId) },
-            getLiveEntry      = { productId -> viewModel.entriesCache[productId] }
+            getLiveEntry      = { productId -> viewModel.entriesCache[productId] },
+            onEditProduct     = { productId -> editProduct(productId) }
         )
+        // Wait for the entries before restoring the scroll position on the way back
+        adapter.stateRestorationPolicy = RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY
+        zeroStockAdapter = ZeroStockRowAdapter { viewModel.hideZeroStock = !viewModel.hideZeroStock }
 
         reconciliationFooterAdapter = StaticFooterAdapter(layoutInflater)
 
@@ -386,6 +467,14 @@ class DailyStockFragment : Fragment() {
     // ═══════════════════════════════════════════════════════════════
     // CLOSING ENTRY DIALOG  ← NEW SECTION
     // ═══════════════════════════════════════════════════════════════
+
+    /** Opens the product form over the entry screen; unsaved closings stay as typed. */
+    private fun editProduct(productId: Long) {
+        if (UserRole.isViewer(requireContext()) || childFragmentManager.isStateSaved ||
+            childFragmentManager.findFragmentByTag(PRODUCT_FORM_TAG) != null) return
+        val product = viewModel.allProducts.value?.find { it.id == productId } ?: return
+        ProductFormDialog.newInstance(product).show(childFragmentManager, PRODUCT_FORM_TAG)
+    }
 
     /** Launch the boxes+loose dialog for a single product card. */
     private fun launchClosingDialog(entry: DailyEntry) {
@@ -459,6 +548,11 @@ class DailyStockFragment : Fragment() {
     }
 
     private fun performModeSwitch(mode: DailyStockViewModel.EntryMode) {
+        if (mode == DailyStockViewModel.EntryMode.BALANCE) {
+            hideCbEntryHint()
+            val used = hintPrefs().getInt(PREF_CB_ENTRY_USED, 0)
+            if (used < CB_HINT_UNTIL_USED) hintPrefs().edit().putInt(PREF_CB_ENTRY_USED, used + 1).apply()
+        }
         viewModel.setEntryMode(mode)
         updateModeToggleButton(mode)
         adapter.notifyDataSetChanged()
@@ -702,6 +796,7 @@ class DailyStockFragment : Fragment() {
     private fun observeViewModel() {
         viewModel.allProducts.observe(viewLifecycleOwner) { products ->
             if (products.isNotEmpty()) {
+                viewLifecycleOwner.lifecycleScope.launch { adapter.sizes = ProductSizes.load(requireContext()) }
                 if (viewModel.isCacheEmpty()) {
                     // First navigation to this screen:
                     // Start DB load immediately (runs in parallel with the 300ms animation),
@@ -719,6 +814,10 @@ class DailyStockFragment : Fragment() {
                     viewModel.initializeEntries(products)
                 }
             }
+        }
+
+        viewModel.zeroStockCount.observe(viewLifecycleOwner) { count ->
+            zeroStockAdapter.update(count, shown = !viewModel.hideZeroStock)
         }
 
         viewModel.dailyEntries.observe(viewLifecycleOwner) { entries ->
@@ -896,8 +995,13 @@ class DailyStockFragment : Fragment() {
         // Add footer once, here — never in a raw dailyEntries observer — so it
         // only appears after the animation guard releases, together with the list.
         if (!footerAdded && entries.isNotEmpty()) {
+            concatAdapter.addAdapter(zeroStockAdapter)
             concatAdapter.addAdapter(reconciliationFooterAdapter)
             footerAdded = true
+        }
+        if (entries.isNotEmpty() && !hintOffered) {
+            offerCbEntryHint()
+            if (binding.cbEntryHint.visibility != View.VISIBLE) suggestHidingZeroStock()
         }
         adapter.submitList(entries)
         // Day totals (saved to reconciliation) cover every product, not only those the search shows
@@ -1048,6 +1152,10 @@ class DailyStockFragment : Fragment() {
 
         // ── One-time listener setup — never re-attached ───────────────────────
 
+        // Filling the fields from a record is not an edit; amounts are shown without paise, so
+        // reading them back would also change the stored value
+        var populating = false
+
         // Currency watcher: formats as ₹ 1,50,000 while typing, passes raw Double up
         fun makeCurrencyWatcher(field: android.widget.EditText, onChange: (Double) -> Unit) =
             object : android.text.TextWatcher {
@@ -1059,7 +1167,7 @@ class DailyStockFragment : Fragment() {
                     formatting = true
                     val raw    = s?.toString()?.replace("₹", "")?.replace(",", "")?.trim() ?: ""
                     val number = raw.toLongOrNull()
-                    onChange(number?.toDouble() ?: 0.0)
+                    if (!populating) onChange(number?.toDouble() ?: 0.0)
                     if (number != null && number > 0) {
                         val fmt = formatRupee(number.toDouble())
                         field.setText(fmt)
@@ -1080,7 +1188,7 @@ class DailyStockFragment : Fragment() {
             override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, a: Int) {}
             override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) {}
             override fun afterTextChanged(s: android.text.Editable?) {
-                reconciliationViewModel.updateNotes(s?.toString() ?: "")
+                if (!populating) reconciliationViewModel.updateNotes(s?.toString() ?: "")
             }
         })
         btnSave.setOnClickListener { reconciliationViewModel.save() }
@@ -1094,7 +1202,7 @@ class DailyStockFragment : Fragment() {
                 val out = java.text.SimpleDateFormat("dd MMM yyyy (EEEE)", java.util.Locale.getDefault())
                 out.format(sdf.parse(date) ?: java.util.Date())
             } catch (e: Exception) { date }
-            reconciliationViewModel.loadForDate(date)
+            if (reconciliationViewModel.loadForDate(date)) showReconciliationAutoSaved()
         }
 
         // Row A: total sales display.
@@ -1126,6 +1234,7 @@ class DailyStockFragment : Fragment() {
         // Populate input fields when saved record loads or date changes
         reconciliationViewModel.reconciliation.observe(viewLifecycleOwner) { record ->
             val forceUpdate = reconciliationViewModel.consumeDateChanged()
+            populating = true
             fun setAmount(field: android.widget.EditText, value: Double) {
                 if (forceUpdate || !field.isFocused)
                     field.setText(if (value > 0) formatRupee(value) else "")
@@ -1151,6 +1260,7 @@ class DailyStockFragment : Fragment() {
                 if (forceUpdate || !editNotes.isFocused)    editNotes.setText("")
                 textLastSaved.text = ""
             }
+            populating = false
         }
 
         // Save button state + toast
@@ -1211,6 +1321,7 @@ class DailyStockFragment : Fragment() {
         ViewCompat.setOnApplyWindowInsetsListener(binding.stickyHeaders) { v, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             v.updatePadding(left = bars.left, right = bars.right)
+            binding.cbEntryHint.translationX = bars.left.toFloat()
             insets
         }
         ViewCompat.setOnApplyWindowInsetsListener(binding.unsavedBanner) { v, insets ->
@@ -1267,7 +1378,7 @@ class DailyStockFragment : Fragment() {
     // ═══════════════════════════════════════════════════════════════
     private fun exportDailyStock() {
         val date    = viewModel.selectedDate.value ?: return
-        val entries = viewModel.dailyEntries.value ?: return
+        val entries = viewModel.entriesForExport()
         if (entries.isEmpty()) {
             Toast.makeText(requireContext(), "No data to export for this date", Toast.LENGTH_SHORT).show()
             return
@@ -1300,7 +1411,7 @@ class DailyStockFragment : Fragment() {
     // ═══════════════════════════════════════════════════════════════
     private fun exportCurrentDate() {
         val date    = viewModel.selectedDate.value ?: return
-        val entries = viewModel.dailyEntries.value ?: return
+        val entries = viewModel.entriesForExport()
 
         if (entries.isEmpty()) {
             Toast.makeText(requireContext(), "No data for $date", Toast.LENGTH_SHORT).show()

@@ -41,6 +41,10 @@ data class DailyEntry(
             )
         }
 
+    /** Nothing opened, bought, sold or left in any size. A negative sale counts as activity. */
+    val hasNoStock: Boolean
+        get() = listOf(opening, purchase, sale, closing).all { it.qq == 0 && it.pp == 0 && it.nn == 0 && it.dd == 0 }
+
     // True when this committed row was locked at a different sell price than the current master.
     val hasPriceMismatch: Boolean
         get() {

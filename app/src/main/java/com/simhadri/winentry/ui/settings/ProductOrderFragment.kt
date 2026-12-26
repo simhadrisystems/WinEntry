@@ -1,5 +1,8 @@
 package com.simhadri.winentry.ui.settings
 
+import com.simhadri.winentry.utils.AppDialogs
+import com.simhadri.winentry.utils.AppStrings
+import com.simhadri.winentry.utils.LangPrefs
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -234,15 +237,9 @@ class ProductOrderFragment : Fragment() {
 
         viewModel.deactivateBlocked.observe(viewLifecycleOwner) { name ->
             if (name == null) return@observe
-            MaterialAlertDialogBuilder(requireContext())
-                .setTitle("Cannot Deactivate")
-                .setMessage(
-                    "\"$name\" has a non-zero closing balance in Daily Stock.\n\n" +
-                    "Reduce the closing balance to zero on the most recent committed date " +
-                    "before deactivating this product."
-                )
-                .setPositiveButton("OK", null)
-                .show()
+            val lang = LangPrefs.get(requireContext())
+            AppDialogs.info(requireContext(), AppStrings.deactivateBlockedTitle.get(lang),
+                AppStrings.deactivateBlockedMessage.get(lang).replace("{name}", name))
             viewModel.clearDeactivateBlocked()
         }
     }

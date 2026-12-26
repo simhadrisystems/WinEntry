@@ -578,4 +578,60 @@ object AppStrings {
     val themeSystem = L(en = "Same as phone", te = "ఫోన్ సెట్టింగ్ ప్రకారం", hi = "फ़ोन की सेटिंग जैसा")
     val themeLight = L(en = "Light", te = "లైట్", hi = "लाइट")
     val themeDark = L(en = "Dark", te = "డార్క్", hi = "डार्क")
+
+    // ─────────────────────────────────────────────────────────────────
+    // DAILY STOCK SCREEN
+    // ─────────────────────────────────────────────────────────────────
+
+    val dailyCbEntryHint = L(
+        en = "Tap to edit Closing Balances",
+        te = "ముగింపు నిల్వలు నమోదు చేయడానికి ఇక్కడ నొక్కండి",
+        hi = "क्लोज़िंग बैलेंस भरने के लिए यहाँ दबाएँ"
+    )
+    val dailyZeroStockHidden = L(
+        en = "{n} products with no stock are hidden. Tap to show.",
+        te = "నిల్వ లేని {n} సరకులు దాచబడ్డాయి. చూపించడానికి నొక్కండి.",
+        hi = "बिना स्टॉक वाले {n} उत्पाद छिपे हैं। दिखाने के लिए दबाएँ।"
+    )
+    val dailyZeroStockShown = L(
+        en = "{n} products have no stock. Tap to hide them from this list.",
+        te = "{n} సరకులకు నిల్వ లేదు. ఈ జాబితాలో దాచడానికి నొక్కండి.",
+        hi = "{n} उत्पादों का स्टॉक नहीं है। इस सूची से छिपाने के लिए दबाएँ।"
+    )
+    val dailyReconAutoSaved = L(
+        en = "Day-end values saved",
+        te = "రోజు ముగింపు వివరాలు సేవ్ అయ్యాయి",
+        hi = "दिन के अंत का विवरण सेव हो गया"
+    )
+    val deactivateBlockedTitle = L(
+        en = "Cannot Deactivate",
+        te = "నిష్క్రియం చేయలేరు",
+        hi = "निष्क्रिय नहीं कर सकते"
+    )
+    val deactivateBlockedMessage = L(
+        en = "\"{name}\" has past stock entries. Deactivating it would remove it from past reports.\n\n" +
+            "To shorten the Daily Stock list, open Daily Stock and choose \u22ee \u2192 Hide Products With No Stock.",
+        te = "\"{name}\" కు గత స్టాక్ నమోదులు ఉన్నాయి. నిష్క్రియం చేస్తే గత రిపోర్టులలో ఇది కనిపించదు.\n\n" +
+            "Daily Stock జాబితాను తగ్గించడానికి, అక్కడ \u22ee \u2192 Hide Products With No Stock ఎంచుకోండి.",
+        hi = "\"{name}\" की पुरानी स्टॉक एंट्री हैं। निष्क्रिय करने पर यह पुरानी रिपोर्ट में नहीं दिखेगा।\n\n" +
+            "Daily Stock की सूची छोटी करने के लिए, वहाँ \u22ee \u2192 Hide Products With No Stock चुनें।"
+    )
+    val dailySuggestHideTitle = L(
+        en = "Shorten this list?",
+        te = "ఈ జాబితాను తగ్గించాలా?",
+        hi = "यह सूची छोटी करें?"
+    )
+    val dailySuggestHideMessage = L(
+        en = "{n} products have no stock. Hide them from Daily Stock?\n\n" +
+            "They stay active and in all reports, and show again when you purchase them. " +
+            "You can show them any time from \u22ee or the end of the list.",
+        te = "{n} సరకులకు నిల్వ లేదు. వాటిని Daily Stock జాబితాలో దాచాలా?\n\n" +
+            "అవి యాక్టివ్‌గానే ఉంటాయి, అన్ని రిపోర్టులలో ఉంటాయి, కొనుగోలు చేసినప్పుడు మళ్లీ కనిపిస్తాయి. " +
+            "\u22ee మెనూ లేదా జాబితా చివర నుండి ఎప్పుడైనా చూపించవచ్చు.",
+        hi = "{n} उत्पादों का स्टॉक नहीं है। उन्हें Daily Stock की सूची से छिपाएँ?\n\n" +
+            "वे सक्रिय रहेंगे और सभी रिपोर्ट में रहेंगे, और खरीदने पर फिर दिखेंगे। " +
+            "\u22ee मेनू या सूची के अंत से उन्हें कभी भी दिखा सकते हैं।"
+    )
+    val dailySuggestHideYes = L(en = "Hide them", te = "దాచు", hi = "छिपाएँ")
+    val dailySuggestHideNo = L(en = "Not now", te = "ఇప్పుడు వద్దు", hi = "अभी नहीं")
 }

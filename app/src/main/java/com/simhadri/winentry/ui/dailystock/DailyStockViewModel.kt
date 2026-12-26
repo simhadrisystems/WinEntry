@@ -175,6 +175,41 @@ class DailyStockViewModel(application: Application) : AndroidViewModel(applicati
     /** Every product for the loaded date, ignoring the search filter. */
     fun allEntriesForTotals(): List<DailyEntry> = entriesCache.values.toList()
 
+    /** What exports cover: the search applies, but products hidden for having no stock are included. */
+    fun entriesForExport(): List<DailyEntry> = searchedEntries()
+
+    // ── Products with no stock ────────────────────────────────────────────────
+
+    private val prefs = application.getSharedPreferences("inventory_prefs", android.content.Context.MODE_PRIVATE)
+
+    /** Device-local choice, off by default: a new user must not wonder where products went. */
+    var hideZeroStock: Boolean = prefs.getBoolean(PREF_HIDE_ZERO_STOCK, false)
+        set(value) {
+            field = value
+            prefs.edit().putBoolean(PREF_HIDE_ZERO_STOCK, value)
+                .putLong(PREF_HIDE_ASKED_AT, System.currentTimeMillis()).apply()
+            filterAndUpdateEntries()
+        }
+
+    /**
+     * True about every two weeks while no-stock products make the list longer; the caller must
+     * then ask. The first time counts from the shop's first saved day, so a new user is left alone.
+     */
+    suspend fun shouldSuggestHiding(now: Long = System.currentTimeMillis()): Boolean {
+        if (hideZeroStock || (_zeroStockCount.value ?: 0) < SUGGEST_HIDE_MIN) return false
+        val since = prefs.getLong(PREF_HIDE_ASKED_AT, 0L).takeIf { it > 0 }
+            ?: repository.getEarliestCommittedDate()
+                ?.let { SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(it)?.time }
+            ?: return false
+        if (now - since < SUGGEST_HIDE_EVERY_MS) return false
+        prefs.edit().putLong(PREF_HIDE_ASKED_AT, now).apply()
+        return true
+    }
+
+    private val _zeroStockCount = MutableLiveData(0)
+    /** Products the zero-stock switch applies to; 0 while searching, since a search shows every match. */
+    val zeroStockCount: LiveData<Int> = _zeroStockCount
+
     /** Called when product list changes — re-filter without hitting the DB. */
     fun refreshActiveProducts() = filterAndUpdateEntries()
 
@@ -197,8 +232,6 @@ class DailyStockViewModel(application: Application) : AndroidViewModel(applicati
     fun clearLoadError() { _loadError.value = null }
 
     fun initializeEntries(products: List<Product>) {
-        // Rotation or a product-list refresh must not rebuild over unsaved edits
-        if (dirtyProducts.isNotEmpty() && entriesCache.isNotEmpty()) { filterAndUpdateEntries(); return }
         loadJob?.cancel()
         loadJob = viewModelScope.launch { loadEntries(products) }
     }
@@ -216,6 +249,8 @@ class DailyStockViewModel(application: Application) : AndroidViewModel(applicati
             val purchaseMap: Map<String, Int>
             val stockMap: Map<String, DailyStock>
             try {
+                // The product list observer reloads with the newly active products
+                repository.activatePurchasedOn(date)
                 prevRowMap  = repository.getBulkPreviousRows(productCodes, date)
                 purchaseMap = purchaseRepository.getAllPurchaseQuantitiesByCodeForDate(date, products)
                 stockMap    = repository.getAllDailyStockForDate(date).associateBy { it.productCode }
@@ -230,8 +265,16 @@ class DailyStockViewModel(application: Application) : AndroidViewModel(applicati
             if (_selectedDate.value != date) return
 
             val dao = AppDatabase.getInstance(getApplication()).purchaseDao()
-            val entries = products.map { buildEntry(it, date, prevRowMap, purchaseMap, stockMap, dao) }
+            val built = products.map { buildEntry(it, date, prevRowMap, purchaseMap, stockMap, dao) }
             if (_selectedDate.value != date) return
+
+            // Unsaved edits survive rotation and product changes; only the product itself
+            // (name, prices, order) is refreshed on them
+            val entries = built.map { fresh ->
+                entriesCache[fresh.product.id]
+                    ?.takeIf { it.date == date && fresh.product.id in dirtyProducts }
+                    ?.copy(product = fresh.product) ?: fresh
+            }
 
             // Update cache in-place — only replace entries whose values changed.
             // This lets DiffUtil do minimal rebinding: card backgrounds and row
@@ -353,18 +396,22 @@ class DailyStockViewModel(application: Application) : AndroidViewModel(applicati
         )
     }
 
+    private fun searchedEntries(): List<DailyEntry> {
+        val query = _searchQuery.value ?: ""
+        return entriesCache.values.filter {
+            query.isEmpty() ||
+            it.product.displayName.contains(query, ignoreCase = true) ||
+            it.product.brandCode.contains(query, ignoreCase = true)
+        }.sortedWith(compareBy({ it.product.dailySortKey }, { it.product.displayName }))
+    }
+
     private fun filterAndUpdateEntries() {
-        val query    = _searchQuery.value ?: ""
-        val filtered = entriesCache.values.toList().let { all ->
-            if (query.isEmpty()) all
-            else all.filter {
-                it.product.displayName.contains(query, ignoreCase = true) ||
-                it.product.brandCode.contains(query, ignoreCase = true)
-            }
-        }
-        _dailyEntries.value = filtered.sortedWith(
-            compareBy({ it.product.dailySortKey }, { it.product.displayName })
-        )
+        val all = searchedEntries()
+        val (zero, stocked) = all.partition { it.hasNoStock && it.product.id !in dirtyProducts }
+        // A new shop with no stock yet must still see its products
+        val applies = _searchQuery.value.isNullOrEmpty() && stocked.isNotEmpty()
+        _zeroStockCount.value = if (applies) zero.size else 0
+        _dailyEntries.value   = if (applies && hideZeroStock) stocked else all
     }
 
     // ── In-memory edits ───────────────────────────────────────────────────────
@@ -692,7 +739,13 @@ class DailyStockViewModel(application: Application) : AndroidViewModel(applicati
 
     // ── Inner types ───────────────────────────────────────────────────────────
 
-    companion object { const val MAX_FUTURE_DAYS = 1 }
+    companion object {
+        const val MAX_FUTURE_DAYS = 1
+        const val PREF_HIDE_ZERO_STOCK = "daily_hide_zero_stock"
+        const val PREF_HIDE_ASKED_AT = "daily_hide_zero_stock_asked_at"
+        const val SUGGEST_HIDE_EVERY_MS = 14L * 24 * 60 * 60 * 1000
+        const val SUGGEST_HIDE_MIN = 5
+    }
 
     enum class EntryMode { VIEW, BALANCE }
 

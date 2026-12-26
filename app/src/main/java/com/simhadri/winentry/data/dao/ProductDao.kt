@@ -100,6 +100,26 @@ interface ProductDao {
     @Query("UPDATE products SET isActive = 1 WHERE id IN (:ids)")
     suspend fun activateByIds(ids: List<Long>)
 
+    /**
+     * Inactive products with a purchase on [date] that no committed day has accounted for yet.
+     * Daily Stock lists active products only, so that stock would be invisible.
+     */
+    @Query("""
+        SELECT p.id FROM products p
+        WHERE p.isActive = 0
+          AND EXISTS (
+              SELECT 1 FROM purchases u
+              WHERE u.isDeleted = 0
+                AND COALESCE(NULLIF(u.receivedDate,''), u.purchaseDate) = :date
+                AND (u.productId = p.id OR u.productCode = p.productType || p.brandCode)
+                AND (u.qqTotalUnits + u.ppTotalUnits + u.nnTotalUnits + u.ddTotalUnits) > 0)
+          AND NOT EXISTS (
+              SELECT 1 FROM daily_stock d
+              WHERE d.productCode = p.productType || p.brandCode
+                AND d.isCommitted = 1 AND d.date >= :date)
+    """)
+    suspend fun inactiveIdsWithOpenPurchase(date: String): List<Long>
+
     @Query("UPDATE products SET isActive = :active WHERE id = :id")
     suspend fun setActive(id: Long, active: Boolean)
 

@@ -514,6 +514,11 @@ class SyncCoordinator(private val context: Context) {
             var inserted = 0
             var replaced = 0
 
+            // Before the rows: the caller's scope ends with its screen, and purchases saved
+            // without their activation would not show in Daily Stock
+            (toInsert + toReplace).map { it.productId }.filter { it > 0 }.distinct()
+                .chunked(500).forEach { database.productDao().activateByIds(it) }
+
             for (p in toInsert) {
                 try {
                     purchaseDao.replaceLine(p)
@@ -534,13 +539,6 @@ class SyncCoordinator(private val context: Context) {
                 } catch (e: Exception) {
                     Log.w(TAG, "Replace failed ${p.invoiceNumber}/${p.productCode}: ${e.message}")
                 }
-            }
-
-            // Auto-activate any inactive products that received new purchases
-            val activateIds = (toInsert + toReplace)
-                .map { it.productId }.filter { it > 0 }.toSet()
-            if (activateIds.isNotEmpty()) {
-                database.productDao().activateByIds(activateIds.toList())
             }
 
             CommittedSaleRefresher(database).refreshFor(toInsert + toReplace)

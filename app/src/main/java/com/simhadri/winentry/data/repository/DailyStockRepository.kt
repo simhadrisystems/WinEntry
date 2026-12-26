@@ -514,6 +514,12 @@ class DailyStockRepository(
     suspend fun deactivateProduct(product: Product) =
         productDao.setActive(product.id, false)
 
+    /** Turns on inactive products whose purchase on [date] would otherwise not show in Daily Stock. */
+    suspend fun activatePurchasedOn(date: String) {
+        val ids = productDao.inactiveIdsWithOpenPurchase(date)
+        if (ids.isNotEmpty()) productDao.activateByIds(ids)
+    }
+
     suspend fun activateProduct(product: Product) =
         productDao.setActive(product.id, true)
 }

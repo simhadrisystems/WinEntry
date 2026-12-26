@@ -130,6 +130,13 @@ class ProductFormDialog : DialogFragment() {
                     viewModel.clearSaveResult()
                     dismiss()
                 }
+                is ProductViewModel.SaveResult.DeactivateBlocked -> {
+                    binding.switchActive.isChecked = true
+                    val lang = LangPrefs.get(requireContext())
+                    AppDialogs.info(requireContext(), AppStrings.deactivateBlockedTitle.get(lang),
+                        AppStrings.deactivateBlockedMessage.get(lang).replace("{name}", result.productName))
+                    viewModel.clearSaveResult()
+                }
                 is ProductViewModel.SaveResult.DuplicateBrandCode -> {
                     MaterialAlertDialogBuilder(requireContext())
                         .setTitle("❌ Duplicate Brand Code")

@@ -273,7 +273,8 @@ class ProductListFragment : Fragment() {
             try {
                 val existing = viewModel.getAllProductsSync()
                 val imported = withContext(kotlinx.coroutines.Dispatchers.IO) { excelHelper.importProducts(uri, existing) }
-                val products = imported.products
+                val (products, keptActive) = viewModel.keepActiveWithHistory(imported.products, existing)
+                val notes = keptActive.map { "${it.displayName}: kept active (has past stock entries)" } + imported.notes
 
                 if (products.isNotEmpty()) {
                     viewModel.insertAllAwait(products)
@@ -282,9 +283,9 @@ class ProductListFragment : Fragment() {
                         "Successfully imported ${products.size} products",
                         Toast.LENGTH_LONG
                     ).show()
-                    if (imported.notes.isNotEmpty()) AppDialogs.info(requireContext(), "Import Notes",
-                        imported.notes.take(20).joinToString("\n") +
-                            if (imported.notes.size > 20) "\n… and ${imported.notes.size - 20} more" else "")
+                    if (notes.isNotEmpty()) AppDialogs.info(requireContext(), "Import Notes",
+                        notes.take(20).joinToString("\n") +
+                            if (notes.size > 20) "\n… and ${notes.size - 20} more" else "")
                 } else {
                     Toast.makeText(
                         requireContext(),

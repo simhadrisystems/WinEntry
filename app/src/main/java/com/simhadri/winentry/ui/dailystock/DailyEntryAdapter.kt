@@ -30,7 +30,8 @@ class DailyEntryAdapter(
     private val onSaveProduct:       (productId: Long) -> Unit = {},
     private val onDiscardProduct:    (productId: Long) -> Unit = {},
     private val isProductDirty:      (productId: Long) -> Boolean = { false },
-    private val getLiveEntry:        (productId: Long) -> DailyEntry? = { null }
+    private val getLiveEntry:        (productId: Long) -> DailyEntry? = { null },
+    private val onEditProduct:       (productId: Long) -> Unit = {}
 ) : ListAdapter<DailyEntry, DailyEntryAdapter.ViewHolder>(DailyEntryDiffCallback()) {
 
     private val colorQQ             = Color.parseColor("#FF4CAF50")
@@ -92,6 +93,19 @@ class DailyEntryAdapter(
 
         private val watchers   = mutableMapOf<EditText, TextWatcher>()
         private var freshFocus = false
+
+        init {
+            var lastTap = 0L
+            binding.rowProductName.setOnClickListener {
+                val now = android.os.SystemClock.uptimeMillis()
+                val pos = bindingAdapterPosition
+                if (now - lastTap < android.view.ViewConfiguration.getDoubleTapTimeout() + 50 &&
+                    pos != RecyclerView.NO_POSITION) {
+                    lastTap = 0L
+                    onEditProduct(getItem(pos).product.id)
+                } else lastTap = now
+            }
+        }
 
         // Guard flag — true while bind()/bindValuesOnly() is calling setText().
         // TextWatchers check this and return immediately if set, preventing

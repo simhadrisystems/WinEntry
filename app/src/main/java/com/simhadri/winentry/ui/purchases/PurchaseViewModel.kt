@@ -342,16 +342,17 @@ class PurchaseViewModel(application: Application) : AndroidViewModel(application
                 )
 
                 android.util.Log.d("PurchaseViewModel", "Purchase object created with date: ${purchase.purchaseDate}")
-                repository.insert(purchase)
+                val selectedProduct = _selectedProduct.value
+                AppDatabase.getInstance(getApplication()).withTransaction {
+                    repository.insert(purchase)
+                    // Purchasing a product means tracking it. Saved together with the purchase:
+                    // leaving the screen cancels this coroutine, which used to lose the activation.
+                    productDao.activateByIds(listOf(purchase.productId))
+                }
                 refreshSales(listOf(purchase))
                 android.util.Log.d("PurchaseViewModel", "Purchase saved to database")
 
-                // Auto-activate product if it was inactive — purchasing it means tracking it
-                val selectedProduct = _selectedProduct.value
-                val activatedName = if (selectedProduct != null && !selectedProduct.isActive) {
-                    productDao.updateProduct(selectedProduct.copy(isActive = true))
-                    selectedProduct.displayName
-                } else ""
+                val activatedName = selectedProduct?.takeIf { !it.isActive }?.displayName ?: ""
 
                 _saveStatus.value = SaveStatus.Success(activatedName)
                 resetForm()
@@ -668,14 +669,12 @@ class PurchaseViewModel(application: Application) : AndroidViewModel(application
                     for (purchase in result.purchases) {
                         if (!savePurchaseSuspend(purchase, touched)) skippedByBaseline++
                     }
+                    // Inside the transaction: refreshSales is slow, and leaving the screen during it
+                    // cancels this coroutine, which used to keep the purchases but not the activation
+                    touched.map { it.productId }.filter { it > 0 }.distinct()
+                        .chunked(500).forEach { productDao.activateByIds(it) }
                 }
                 refreshSales(touched)
-                // Auto-activate any inactive products that appear in the imported purchases
-                val importedProductIds = result.purchases
-                    .map { it.productId }.filter { it > 0 }.toSet()
-                if (importedProductIds.isNotEmpty()) {
-                    productDao.activateByIds(importedProductIds.toList())
-                }
                 val baselineWarning = if (skippedByBaseline > 0) listOf(
                     "$skippedByBaseline purchase(s) skipped — dated before the active " +
                     "opening stock date."

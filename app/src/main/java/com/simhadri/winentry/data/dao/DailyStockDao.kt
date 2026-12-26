@@ -366,7 +366,8 @@ interface DailyStockDao {
 
     /**
      * Returns 1 if the product has any committed row with non-zero closing balance,
-     * 0 otherwise. Used to block deactivation of products that still have stock.
+     * 0 otherwise. Used to block deactivation. Every date counts, not only the latest: the
+     * daily reports list active products only, so past sheets would lose the product.
      */
     @Query("""
         SELECT COUNT(*) FROM daily_stock
@@ -375,6 +376,13 @@ interface DailyStockDao {
           AND (closeQq + closePp + closeNn + closeDd) > 0
     """)
     suspend fun hasNonZeroClosingBalance(productCode: String): Int
+
+    /** Bulk form of [hasNonZeroClosingBalance]. */
+    @Query("""
+        SELECT DISTINCT productCode FROM daily_stock
+        WHERE isCommitted = 1 AND (closeQq + closePp + closeNn + closeDd) > 0
+    """)
+    suspend fun codesWithNonZeroClosing(): List<String>
 
     /**
      * Sync statuses for all opening-stock rows on [date].

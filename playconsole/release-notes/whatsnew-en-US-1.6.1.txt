@@ -1,0 +1,7 @@
+Daily Stock:
+- A hint shows where to tap to enter closing balances.
+- Products with no stock can be hidden to shorten the list. They stay in all reports.
+- Double-tap a product name to edit its name or prices.
+- Change the product order from the menu.
+- Day-end values are saved automatically when you leave.
+Fixed: a purchased product could stay inactive and not show in Daily Stock.

@@ -3,6 +3,17 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <item
+        android:id="@+id/action_product_order"
+        android:title="Change Product Order"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_hide_zero_stock"
+        android:checkable="true"
+        android:title="Hide Products With No Stock"
+        app:showAsAction="never" />
+
+    <item
         android:id="@+id/action_export_daily_stock"
         android:title="Export Daily Sheet"
         app:showAsAction="never" />

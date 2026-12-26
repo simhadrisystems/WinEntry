@@ -204,6 +204,43 @@
 
     </RelativeLayout>
 
+    <!-- Points at btnModeToggle for a few seconds; new users miss that the screen opens read-only -->
+    <LinearLayout
+        android:id="@+id/cbEntryHint"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:layout_marginTop="36dp"
+        android:elevation="12dp"
+        android:orientation="vertical"
+        android:visibility="gone"
+        app:layout_behavior="@string/appbar_scrolling_view_behavior">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="14dp"
+            android:layout_marginBottom="-5dp"
+            android:importantForAccessibility="no"
+            android:includeFontPadding="false"
+            android:text="▲"
+            android:textColor="@color/cb_entry_hint_bg"
+            android:textSize="18sp" />
+
+        <TextView
+            android:id="@+id/textCbEntryHint"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_cb_entry_hint"
+            android:paddingStart="14dp"
+            android:paddingTop="10dp"
+            android:paddingEnd="14dp"
+            android:paddingBottom="10dp"
+            android:textColor="@color/cb_entry_hint_text"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
     <!-- Unsaved-changes banner -->
     <TextView
         android:id="@+id/unsavedBanner"

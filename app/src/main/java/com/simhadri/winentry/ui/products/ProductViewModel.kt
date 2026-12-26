@@ -91,6 +91,13 @@ class ProductViewModel(application: Application) : AndroidViewModel(application)
     fun update(product: Product) {
         viewModelScope.launch(Dispatchers.IO) {
             try {
+                val current = dao.getProductById(product.id)
+                if (current?.isActive == true && !product.isActive &&
+                    AppDatabase.getInstance(getApplication()).dailyStockDao()
+                        .hasNonZeroClosingBalance(current.stockCode) > 0) {
+                    _saveResult.postValue(SaveResult.DeactivateBlocked(current.displayName))
+                    return@launch
+                }
                 dao.updateProduct(product)
                 _saveResult.postValue(SaveResult.Success)
             } catch (e: android.database.sqlite.SQLiteConstraintException) {
@@ -123,6 +130,15 @@ class ProductViewModel(application: Application) : AndroidViewModel(application)
     suspend fun getAllProductsSync(): List<Product> =
         kotlinx.coroutines.withContext(Dispatchers.IO) { dao.getAllProductsSync() }
 
+    /** An imported file cannot turn off products with past stock entries. Returns the list to save and those kept active. */
+    suspend fun keepActiveWithHistory(imported: List<Product>, existing: List<Product>): Pair<List<Product>, List<Product>> {
+        val active = existing.filter { it.isActive }.associateBy { it.id }
+        val withStock = AppDatabase.getInstance(getApplication()).dailyStockDao().codesWithNonZeroClosing().toSet()
+        val kept = imported.filter { !it.isActive && active[it.id]?.stockCode in withStock }
+        val ids = kept.map { it.id }.toSet()
+        return imported.map { if (it.id in ids) it.copy(isActive = true) else it } to kept
+    }
+
     suspend fun insertAllAwait(products: List<Product>) =
         kotlinx.coroutines.withContext(Dispatchers.IO) { dao.insertProducts(products) }
 
@@ -142,6 +158,8 @@ class ProductViewModel(application: Application) : AndroidViewModel(application)
     
     sealed class SaveResult {
         object Success : SaveResult()
+        /** The product has past stock entries; inactive products are missing from past daily reports. */
+        data class DeactivateBlocked(val productName: String) : SaveResult()
         data class DuplicateBrandCode(val brandCode: String) : SaveResult()
         data class Error(val message: String) : SaveResult()
     }

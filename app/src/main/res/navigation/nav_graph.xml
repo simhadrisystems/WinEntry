@@ -130,7 +130,17 @@
         android:id="@+id/dailyStockFragment"
         android:name="com.simhadri.winentry.ui.dailystock.DailyStockFragment"
         android:label="Daily Stock"
-        tools:layout="@layout/fragment_daily_stock" />
+        tools:layout="@layout/fragment_daily_stock">
+
+        <action
+            android:id="@+id/action_dailyStock_to_productOrder"
+            app:destination="@id/productOrderFragment"
+            app:enterAnim="@anim/slide_in_right"
+            app:exitAnim="@anim/slide_out_left"
+            app:popEnterAnim="@android:anim/slide_in_left"
+            app:popExitAnim="@android:anim/slide_out_right" />
+
+    </fragment>
 
     <!-- Products List Fragment -->
     <fragment

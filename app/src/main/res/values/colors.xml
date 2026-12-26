@@ -133,4 +133,9 @@
     <color name="status_error">#DC2626</color>
     <color name="status_warning">#F59E0B</color>
 
+
+    <!-- Daily Stock: hint bubble is the same in dark mode; the row sits on the screen's fixed light background -->
+    <color name="cb_entry_hint_bg">#FFC107</color>
+    <color name="cb_entry_hint_text">#212121</color>
+    <color name="daily_zero_stock_text">#0D47A1</color>
 </resources>

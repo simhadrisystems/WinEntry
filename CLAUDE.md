@@ -282,6 +282,8 @@ Cross-promotes Simhadri Systems' own apps, ported from eCalc's `ads/HouseAdCard.
 
 **Privacy policy amendments** (`public/privacy.html` is the source; it is published by hand to Google Sites at `https://sites.google.com/view/winentryapp/privacy-policy`, the URL the app (`strings.xml`), `tos.html` and Play Console link to): every change bumps the header's "Last updated" date and version, and adds a row at the top of **Section 13. Version History** (Date | Version | plain-language summary, newest first; say explicitly when collection or use did *not* change). This is the same convention as eSudoku and eCalc. v2.3 (27 Apr 2026) was the first published version, uploaded just before closed testing; earlier versions were unpublished drafts and are not listed.
 
+**Store screenshots:** `playconsole/store-listing/screenshots-1.6.1/` (8 for Play, 2 spare), taken 2026-12-26 on the emulator from invented products and shop data; never use real brands or shop data. The same session supplied most guide images.
+
 **User guide:** the live EN/TE/HI guides the app opens (`SupportHelper`) are `docs/guides/{en,te,hi}/index.html` in the separate repo `~/Downloads/simhadrisystems.github.io` (pushing publishes them). The guide files in this repo are old copies. Updated for 1.6.1 (EN, TE, HI; published 2026-12-26 with the release).
 
 ### In-App Update Detection (`ui/update/AppUpdateManager.kt`)

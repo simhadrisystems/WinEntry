@@ -13,6 +13,7 @@ import com.simhadri.winentry.data.entity.Product
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import com.simhadri.winentry.data.entity.stockCode
+import com.simhadri.winentry.data.repository.keepActiveWithHistory
 import com.simhadri.winentry.ui.auth.ErrorLogger
 
 class ProductViewModel(application: Application) : AndroidViewModel(application) {
@@ -130,14 +131,8 @@ class ProductViewModel(application: Application) : AndroidViewModel(application)
     suspend fun getAllProductsSync(): List<Product> =
         kotlinx.coroutines.withContext(Dispatchers.IO) { dao.getAllProductsSync() }
 
-    /** An imported file cannot turn off products with past stock entries. Returns the list to save and those kept active. */
-    suspend fun keepActiveWithHistory(imported: List<Product>, existing: List<Product>): Pair<List<Product>, List<Product>> {
-        val active = existing.filter { it.isActive }.associateBy { it.id }
-        val withStock = AppDatabase.getInstance(getApplication()).dailyStockDao().codesWithNonZeroClosing().toSet()
-        val kept = imported.filter { !it.isActive && active[it.id]?.stockCode in withStock }
-        val ids = kept.map { it.id }.toSet()
-        return imported.map { if (it.id in ids) it.copy(isActive = true) else it } to kept
-    }
+    suspend fun keepActiveWithHistory(imported: List<Product>, existing: List<Product>): Pair<List<Product>, List<Product>> =
+        AppDatabase.getInstance(getApplication()).dailyStockDao().keepActiveWithHistory(imported, existing)
 
     suspend fun insertAllAwait(products: List<Product>) =
         kotlinx.coroutines.withContext(Dispatchers.IO) { dao.insertProducts(products) }

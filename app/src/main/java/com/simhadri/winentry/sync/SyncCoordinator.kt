@@ -12,6 +12,7 @@ import com.simhadri.winentry.utils.DbSnapshot
 import com.simhadri.winentry.utils.StrictDate
 import com.simhadri.winentry.data.AppDatabase
 import com.simhadri.winentry.data.repository.CommittedSaleRefresher
+import com.simhadri.winentry.data.repository.keepActiveWithHistory
 import com.simhadri.winentry.data.entity.DailyStock
 import com.simhadri.winentry.data.entity.DayReconciliation
 import com.simhadri.winentry.data.entity.PendingCloudDelete
@@ -571,7 +572,8 @@ class SyncCoordinator(private val context: Context) {
      *                                                  dailySortKey; update everything else.
      *                              false           — full reset: overwrite all fields from
      *                                                  master sheet (isActive / dailySortKey
-     *                                                  revert to cloud values).
+     *                                                  revert to cloud values), except that products with
+     *                                                  past stock entries stay active.
      * In both modes the local Room `id` is preserved so that purchase/stock foreign-key
      * lookups by productId remain stable across syncs.
      */
@@ -595,8 +597,8 @@ class SyncCoordinator(private val context: Context) {
                 if (cloudProducts.isEmpty())
                     return@withContext SyncResult.Error("No products found in master sheet")
 
-                val existing = database.productDao().getAllProductsSync()
-                    .associateBy { it.brandCode.trim().uppercase() }
+                val localProducts = database.productDao().getAllProductsSync()
+                val existing = localProducts.associateBy { it.brandCode.trim().uppercase() }
 
                 val merged = cloudProducts.map { cloud ->
                     val local = existing[cloud.brandCode]
@@ -629,8 +631,9 @@ class SyncCoordinator(private val context: Context) {
                     }
                 }
 
-                database.productDao().insertProducts(merged)
-                SyncResult.Success(merged.size, 0, 0)
+                val (toSave, keptActive) = database.dailyStockDao().keepActiveWithHistory(merged, localProducts)
+                database.productDao().insertProducts(toSave)
+                SyncResult.Success(toSave.size, 0, 0, keptActive.size)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -883,7 +886,9 @@ class SyncCoordinator(private val context: Context) {
         data class Success(
             val productsCount:  Int,
             val purchasesCount: Int,
-            val stockCount:     Int
+            val stockCount:     Int,
+            /** Products a full reset left active because they have past stock entries. */
+            val keptActiveCount: Int = 0
         ) : SyncResult()
 
         data class PurchaseDownSyncPreview(

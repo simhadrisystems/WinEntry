@@ -163,8 +163,9 @@ object SyncHelper {
             .setTitle("Confirm Full Reset")
             .setIcon(android.R.drawable.ic_dialog_alert)
             .setMessage(
-                "This will overwrite Active status and Sort Key for ALL products " +
+                "This will overwrite Active status, Sort Key and Sale Prices for ALL products " +
                 "with values from the admin's standard product list.\n\n" +
+                "Products with past stock entries stay active, so past reports remain complete.\n\n" +
                 "Your customisations will be lost. This cannot be undone."
             )
             .setPositiveButton("Reset All Products") { _, _ ->
@@ -188,7 +189,9 @@ object SyncHelper {
                     val msg = if (preserveUserSettings)
                         "✓ ${result.productsCount} products updated · Active & Sort Key settings preserved"
                     else
-                        "✓ ${result.productsCount} products imported from standard product list"
+                        "✓ ${result.productsCount} products imported from standard product list" +
+                            if (result.keptActiveCount > 0)
+                                " · ${result.keptActiveCount} kept active (past stock entries)" else ""
                     snack(anchorView, msg, Snackbar.LENGTH_LONG)
                 }
                 is SyncCoordinator.SyncResult.Error -> {

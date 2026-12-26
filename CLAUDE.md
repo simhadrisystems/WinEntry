@@ -68,6 +68,7 @@ The release build generates separate APKs per ABI (`arm64-v8a`, `armeabi-v7a`, `
 - **Reminder to hide them:** about every 14 days Daily Stock asks "Shorten this list?" (`shouldSuggestHiding`) while hiding is off and 5 or more products have no stock. The first time counts from the shop's first committed date; any use of the switch restarts the 14 days. Skipped while the CB Entry hint shows.
 - **Purchased product stayed inactive:** activation ran after the slow sale refresh, in a scope cancelled on leaving the screen. It is now in the same transaction as the purchases (Excel, manual) or before them (cloud). Daily Stock also activates inactive products with an open purchase on the date shown (`ProductDao.inactiveIdsWithOpenPurchase`).
 - **Deactivation guard is intentional and checks every date:** Daily Stock Sheet, Closing Balances and Daily Sale Summary list active products only, so a deactivated product disappears from past dates too. Do not relax it to the latest closing. It now also covers the product form (`SaveResult.DeactivateBlocked`) and the product Excel import (listed in Import Notes). The rule for lists is `DailyStockDao.keepActiveWithHistory`; the full reset from the standard product list (`syncProductsOnly(preserveUserSettings = false)`) uses it too and shows how many were kept.
+- **User guide link:** Hindi opens the Hindi guide (`SupportHelper`), no longer the English one.
 - **Tests:** `DailyStockFeedbackTest` (instrumented).
 
 ### v1.2.0 — V5 Changes (2026-06-09)
@@ -281,7 +282,7 @@ Cross-promotes Simhadri Systems' own apps, ported from eCalc's `ads/HouseAdCard.
 
 **Privacy policy amendments** (`public/privacy.html` is the source; it is published by hand to Google Sites at `https://sites.google.com/view/winentryapp/privacy-policy`, the URL the app (`strings.xml`), `tos.html` and Play Console link to): every change bumps the header's "Last updated" date and version, and adds a row at the top of **Section 13. Version History** (Date | Version | plain-language summary, newest first; say explicitly when collection or use did *not* change). This is the same convention as eSudoku and eCalc. v2.3 (27 Apr 2026) was the first published version, uploaded just before closed testing; earlier versions were unpublished drafts and are not listed.
 
-**User guide:** the live EN/TE guides the app opens (`SupportHelper`) are `docs/guides/{en,te}/index.html` in the separate repo `~/Downloads/simhadrisystems.github.io` (pushing publishes them). The guide files in this repo are old copies. Updated for 1.6.1 (EN, TE, HI; committed there 2026-12-26, push when 1.6.1 goes live).
+**User guide:** the live EN/TE/HI guides the app opens (`SupportHelper`) are `docs/guides/{en,te,hi}/index.html` in the separate repo `~/Downloads/simhadrisystems.github.io` (pushing publishes them). The guide files in this repo are old copies. Updated for 1.6.1 (EN, TE, HI; committed there 2026-12-26, push when 1.6.1 goes live).
 
 ### In-App Update Detection (`ui/update/AppUpdateManager.kt`)
 

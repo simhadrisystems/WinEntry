@@ -22,6 +22,7 @@ object SupportHelper {
     // ── User guide — GitHub Pages, language-specific ──────────────────────
     private const val USER_GUIDE_URL_EN = "https://simhadrisystems.github.io/guides/en/"
     private const val USER_GUIDE_URL_TE = "https://simhadrisystems.github.io/guides/te/"
+    private const val USER_GUIDE_URL_HI = "https://simhadrisystems.github.io/guides/hi/"
     // ───────────────────────────────────────────────────────────────────────
 
     enum class IssueType(val label: String, val emoji: String) {
@@ -50,6 +51,7 @@ object SupportHelper {
     fun openUserGuide(context: Context) {
         val url = when (LangPrefs.get(context)) {
             AppStrings.Lang.TE -> USER_GUIDE_URL_TE
+            AppStrings.Lang.HI -> USER_GUIDE_URL_HI
             else               -> USER_GUIDE_URL_EN
         }
         try {
